@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -60,6 +61,9 @@ def build_env(script_path: Path) -> dict[str, str]:
     env["PYTHONIOENCODING"] = "utf-8"
     # Pass the current Python executable path for use in shell scripts
     env["PYTHON"] = sys.executable
+    # Example scripts write scratch files to "$TMPDIR"; it is unset on Linux CI runners
+    # (would resolve to "/"), so fall back to the platform temp dir.
+    env.setdefault("TMPDIR", tempfile.gettempdir())
     return env
 
 

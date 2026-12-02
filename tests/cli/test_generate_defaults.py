@@ -436,13 +436,19 @@ class TestUsageErrors:
 
         assert code == 2
 
-    def test_schema_without_attribute(self, tmp_path: Path, run_cli) -> None:
-        path = MODULES / "function_mode.py"
-
-        code, _, stderr = run_cli("generate-defaults", "--schema", str(path), "--output", str(tmp_path / "o.json"))
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            str(MODULES / "function_mode.py"),
+            "C:\\configs\\function_mode.py",
+            "C:/configs/function_mode.py",
+        ],
+    )
+    def test_schema_without_attribute(self, spec: str, tmp_path: Path, run_cli) -> None:
+        code, _, stderr = run_cli("generate-defaults", "--schema", spec, "--output", str(tmp_path / "o.json"))
 
         assert code == 2
-        assert stderr == f"error: Invalid --schema value '{path}': expected 'path/to/config.py:ClassName'\n"
+        assert stderr == f"error: Invalid --schema value {spec!r}: expected 'path/to/config.py:ClassName'\n"
 
     def test_schema_with_an_empty_attribute(self, tmp_path: Path, run_cli) -> None:
         spec = f"{MODULES / 'function_mode.py'}:"
@@ -450,7 +456,7 @@ class TestUsageErrors:
         code, _, stderr = run_cli("generate-defaults", "--schema", spec, "--output", str(tmp_path / "o.json"))
 
         assert code == 2
-        assert stderr == f"error: Invalid --schema value '{spec}': missing attribute name after ':'\n"
+        assert stderr == f"error: Invalid --schema value {spec!r}: missing attribute name after ':'\n"
 
     def test_missing_class(self, tmp_path: Path, run_cli) -> None:
         module_ref = str(MODULES / "function_mode.py")

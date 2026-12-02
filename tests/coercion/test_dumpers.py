@@ -92,4 +92,6 @@ def test_byte_size_to_string(value: ByteSize, expected: str) -> None:
 
 
 def test_file_content_to_string() -> None:
-    assert file_content_to_string(FileContent(Path("a/b.txt"))) == "a/b.txt"
+    path = Path("a/b.txt")
+
+    assert file_content_to_string(FileContent(path)) == str(path)

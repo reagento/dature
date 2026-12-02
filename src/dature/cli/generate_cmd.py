@@ -43,7 +43,8 @@ def _resolve_explicit_schema(spec: str) -> tuple[ImportedModule, type]:
     be a nested attribute (``myapp:Container.Settings``).
     """
     module_ref, separator, attr = spec.rpartition(":")
-    if not separator:
+    # A Windows drive letter ("C:\\cfg.py") also contains a colon; an attribute never has a path separator.
+    if not separator or "/" in attr or "\\" in attr:
         msg = f"Invalid --schema value {spec!r}: expected 'path/to/config.py:ClassName'"
         raise GenerationError(msg)
     if not attr:
