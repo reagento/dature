@@ -47,7 +47,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "adaptix>=3.0.0b12",
+    "adaptix==3.0.0b12",
 ]
 
 [project.urls]
@@ -265,6 +265,9 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 pythonpath = [
     "src",
+]
+filterwarnings = [
+    "ignore:The @wait_container_is_ready decorator is deprecated:DeprecationWarning:testcontainers.community.vault",
 ]
 markers = [
     "integration: tests that require external services via testcontainers (e.g. Vault, Consul, etcd, ZooKeeper, LocalStack, Azure emulators)",

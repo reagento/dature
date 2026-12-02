@@ -1,5 +1,6 @@
 """Compiler plumbing shared by every model-loader provider dature adds to a recipe."""
 
+import linecache
 from contextvars import ContextVar
 from dataclasses import is_dataclass
 from typing import Any
@@ -14,53 +15,66 @@ from dature.providers._adaptix_compat import (
 )
 from dature.type_aliases import ProbeDict
 
-# Set by ``RetortCache.evict_generated_sources`` while a load is in flight; ``None`` outside of
-# it (e.g. when ``cache_engine=True`` and compilation only ever happens once per key). Not
+# Set by ``RetortCache.ephemeral_compilation`` while a load is in flight with ``cache_engine``
+# off, i.e. when a fresh ``Retort`` is compiled on every call and nothing it generates outlives
+# the call. ``False`` otherwise (``cache_engine=True`` compiles once per key and keeps it). Not
 # prefixed with an underscore despite being adaptix-compiler plumbing: ``RetortCache`` (a
 # different module) needs to set/reset it around each load. A ``ContextVar`` rather than a plain
-# module-level set: it's per-context (thread/async-task), so a concurrent load elsewhere gets its
-# own registry and this one is never touched by, or touches, that one.
-generated_sources_var: ContextVar[set[str] | None] = ContextVar("_dature_generated_sources", default=None)
+# module-level flag: it's per-context (thread/async-task), so a concurrent load elsewhere keeps
+# its own mode and this one is never touched by, or touches, that one.
+ephemeral_compilation_var: ContextVar[bool] = ContextVar("_dature_ephemeral_compilation", default=False)
 
 
-class _TrackingCompiler(BasicClosureCompiler):
-    """``BasicClosureCompiler`` that records each filename it registers in ``linecache``.
+class _EphemeralAwareCompiler(BasicClosureCompiler):
+    """``BasicClosureCompiler`` that leaves nothing in ``linecache`` for throwaway compilations.
 
     adaptix's ``_compile`` unconditionally writes the compiled source into the process-global
     ``linecache.cache`` (for traceback readability) and never evicts it — see
     ``adaptix._internal.code_tools.compiler.BasicClosureCompiler._compile`` and
-    https://github.com/reagento/adaptix/issues/461. Recording the exact
-    key here, at the same place it is written, lets ``RetortCache.evict_generated_sources`` drop
-    precisely what the current load compiled, instead of guessing by filename prefix. This is a
-    plain subclass used only by the providers below — nothing in adaptix itself is modified or
-    patched, so code elsewhere in the process using adaptix directly is entirely unaffected.
+    https://github.com/reagento/adaptix/issues/461. That is harmless when the compiled
+    ``Retort`` is kept, but with ``cache_engine`` off a fresh one is compiled on every call, so
+    the cache would grow without bound.
+
+    Evicting the entries after the fact is not enough on its own: every call also gets a
+    *unique* filename (adaptix's global counter), and inserting/removing unique keys keeps one
+    new string alive per call under ``tracemalloc`` and periodically resizes the (process-wide,
+    often huge) ``linecache.cache`` dict. So while ``ephemeral_compilation_var`` is set this
+    compiler reuses a stable filename and drops the entry right after adaptix writes it. When
+    it is unset the stock behaviour is kept, so compiled-once loaders keep readable tracebacks.
+
+    This is a plain subclass used only by the providers below — nothing in adaptix itself is
+    modified or patched, so code elsewhere in the process using adaptix directly is unaffected.
     """
 
     def _compile(self, source: str, unique_filename: str, namespace: dict[str, Any]) -> Any:  # noqa: ANN401
         result = super()._compile(source, unique_filename, namespace)
-        registry = generated_sources_var.get()
-        if registry is not None:
-            registry.add(unique_filename)
+        if ephemeral_compilation_var.get():
+            linecache.cache.pop(unique_filename, None)
         return result
 
+    def _get_unique_id(self, base_id: str) -> str:
+        if ephemeral_compilation_var.get():
+            return base_id
+        return super()._get_unique_id(base_id)
 
-class _TrackingCompilerMixin:
+
+class _EphemeralAwareCompilerMixin:
     """Shared ``_get_compiler`` override for every ``ModelLoaderProvider`` subclass dature adds
-    to a recipe, so ``_TrackingCompiler`` sees every model dature compiles, not just the
+    to a recipe, so ``_EphemeralAwareCompiler`` sees every model dature compiles, not just the
     built-in provider's.
     """
 
     def _get_compiler(self) -> ClosureCompiler:
-        return _TrackingCompiler()
+        return _EphemeralAwareCompiler()
 
 
-class TrackingModelLoaderProvider(_TrackingCompilerMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
-    """Drop-in replacement for adaptix's built-in ``ModelLoaderProvider``, tracked for eviction.
+class TrackingModelLoaderProvider(_EphemeralAwareCompilerMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+    """Drop-in replacement for adaptix's built-in ``ModelLoaderProvider``, ephemeral-aware.
 
     Placed in every recipe (``build_base_recipe``) so it shadows the built-in provider for
     ordinary (non-skip-field) models too — otherwise those would still compile through the
-    stock, untracked ``BasicClosureCompiler`` and leak into ``linecache`` regardless of
-    ``RetortCache.evict_generated_sources``.
+    stock ``BasicClosureCompiler`` and leak into ``linecache`` regardless of
+    ``RetortCache.ephemeral_compilation``.
 
     Restricted to actual dataclasses via ``provide_loader``: adaptix's own ``ModelLoaderProvider``
     matches *any* location (``AnyLocStackChecker``) and only avoids misfiring on non-model types

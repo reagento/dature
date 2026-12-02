@@ -3,7 +3,7 @@
 from datetime import timedelta
 from typing import Final
 
-from adaptix import DebugTrail, Retort, loader, name_mapping
+from adaptix import DebugTrail, Retort, dumper, loader, name_mapping
 from adaptix import NameStyle as AdaptixNameStyle
 from adaptix.provider import Provider
 
@@ -18,9 +18,21 @@ from dature.coercion.base import (
     timedelta_from_string,
     url_from_string,
 )
+from dature.coercion.dumpers import (
+    base64url_bytes_to_string,
+    base64url_str_to_string,
+    byte_size_to_string,
+    bytes_to_string,
+    file_content_to_string,
+    payment_card_number_to_string,
+    secret_str_to_string,
+    timedelta_to_string,
+    url_to_string,
+)
 from dature.coercion.scalars import float_passthrough, int_from_string
 from dature.field_path import FieldPath, resolve_nested_owner
 from dature.fields.byte_size import ByteSize
+from dature.fields.file_content import FileContent
 from dature.fields.payment_card import PaymentCardNumber
 from dature.fields.secret_str import SecretStr
 from dature.protocols import DataclassInstance
@@ -112,6 +124,21 @@ _DEFAULT_LOADERS: Final[tuple[Provider, ...]] = (
     loader(PaymentCardNumber, payment_card_number_from_string),
     loader(ByteSize, byte_size_from_string),
     FileContentProvider(),
+)
+
+
+# The inverse of _DEFAULT_LOADERS: how each of those types is written so the loader reads it back.
+# A loader that needs a non-obvious form (not what adaptix dumps by default) gets its pair here.
+DEFAULT_DUMPERS: Final[tuple[Provider, ...]] = (
+    dumper(bytes, bytes_to_string),
+    dumper(timedelta, timedelta_to_string),
+    dumper(URL, url_to_string),
+    dumper(Base64UrlBytes, base64url_bytes_to_string),
+    dumper(Base64UrlStr, base64url_str_to_string),
+    dumper(SecretStr, secret_str_to_string),
+    dumper(PaymentCardNumber, payment_card_number_to_string),
+    dumper(ByteSize, byte_size_to_string),
+    dumper(FileContent, file_content_to_string),
 )
 
 
