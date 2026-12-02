@@ -47,7 +47,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "adaptix>=3.0.0b12",
+    "adaptix==3.0.0b12",
 ]
 
 [project.urls]
