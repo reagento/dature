@@ -2,11 +2,56 @@ import argparse
 import sys
 from typing import cast
 
+from dature.cli.generate_cmd import cmd_generate_defaults
 from dature.cli.inspect_cmd import cmd_inspect
 from dature.cli.parsing import CliArgs, add_common_args, derive_cli_schema
 from dature.cli.validate_cmd import cmd_validate
+from dature.field_path import F
 from dature.main import load
 from dature.sources.argparse_ import ArgparseSource
+
+
+def _add_generate_defaults_args(parser: argparse.ArgumentParser) -> None:
+    """Add ``generate-defaults`` flags.
+
+    Unlike the other subcommands this one needs no ``--schema``: the schemas are
+    discovered from the project itself.
+    """
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument(
+        "--schema",
+        action="append",
+        metavar="PATH.py:NAME",
+        help="Schema module and attribute to include. Repeatable.",
+    )
+    group.add_argument(
+        "--path",
+        metavar="DIR",
+        help=(
+            "Directory to scan for dature.load() calls. Every module in it is imported, so its top-level "
+            "code runs (twice if the first import fails); skip scripts with --exclude."
+        ),
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help=(
+            "Directory name or glob to skip while scanning --path, in addition to the built-in list "
+            "(.venv, __pycache__, site-packages, ...). Repeatable."
+        ),
+    )
+    parser.add_argument(
+        "--output",
+        required=True,
+        metavar="FILE",
+        help="Destination file; the extension selects the format (env, json, json5, yaml, toml, ini).",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite the output file if it already exists.",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,18 +85,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_common_args(validate)
 
+    generate = subparsers.add_parser(
+        "generate-defaults",
+        help="Generate a starter config file with schema defaults for every loaded dataclass.",
+    )
+    _add_generate_defaults_args(generate)
+
     return parser
 
 
 def main() -> int:
     parser = build_parser()
     schema = derive_cli_schema()
-    cli_args = cast("CliArgs", load(ArgparseSource(parser=parser), schema=schema))
+    # The subcommand name is ``generate-defaults`` but a Python field cannot be, so the
+    # key is mapped onto ``generate_defaults``. This keeps the CLI's own argument parsing
+    # dogfooded instead of special-casing the command after the fact.
+    source = ArgparseSource(
+        parser=parser,
+        field_mapping={F[schema].generate_defaults: "generate-defaults"},
+    )
+    cli_args = cast("CliArgs", load(source, schema=schema))
 
     if cli_args.inspect is not None:
         return cmd_inspect(cli_args.inspect)
     if cli_args.validate is not None:
         return cmd_validate(cli_args.validate)
+    if cli_args.generate_defaults is not None:
+        return cmd_generate_defaults(cli_args.generate_defaults)
     msg = f"unreachable: unknown command {cli_args.command!r}"
     raise RuntimeError(msg)
 

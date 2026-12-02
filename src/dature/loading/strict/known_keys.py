@@ -7,7 +7,7 @@ whose type is not itself a dataclass and has no such element (``dict[str, Any]``
 ``list[str]``, ``Any``) is a known key with opaque, unscanned contents.
 
 Aliases are resolved by *owning dataclass type*, not by string path — this matches
-``AliasProvider``'s real lookup key (``_get_entries_for_type`` in
+``AliasProvider``'s real lookup key (``entries_for_type`` in
 ``providers/alias.py``), which applies regardless of where that dataclass
 type is nested in the schema.
 """

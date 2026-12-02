@@ -17,6 +17,7 @@ from dature.cli.parsing import (
     build_sources,
     derive_cli_schema,
     import_attr,
+    import_schema_attr,
     parse_source_spec,
     parse_value,
     split_escaped,
@@ -49,6 +50,24 @@ class TestImportAttr:
     def test_errors(self, path, exc_type):
         with pytest.raises(exc_type):
             import_attr(path)
+
+
+class TestImportSchemaAttr:
+    @pytest.mark.parametrize(
+        ("path", "expected_name"),
+        [
+            ("dature:JsonSource", "JsonSource"),
+            ("dature.sources.json_:JsonSource", "JsonSource"),
+        ],
+    )
+    def test_resolves(self, path, expected_name):
+        obj = import_schema_attr(path)
+        assert getattr(obj, "__name__", None) == expected_name
+
+    @pytest.mark.parametrize("path", ["dature.JsonSource", "noColonAndNoDot"])
+    def test_requires_the_colon(self, path):
+        with pytest.raises(ValueError, match="expected 'module:ClassName'"):
+            import_schema_attr(path)
 
 
 class TestParseValue:
@@ -266,13 +285,13 @@ class TestDeriveCliSchema:
     def test_top_level_fields(self):
         cls = derive_cli_schema()
         names = {f.name for f in fields(cls)}
-        assert names == {"command", "inspect", "validate"}
+        assert names == {"command", "inspect", "validate", "generate_defaults"}
 
     def test_command_is_literal(self):
         cls = derive_cli_schema()
         command_field = next(f for f in fields(cls) if f.name == "command")
         assert get_origin(command_field.type) is Literal
-        assert set(get_args(command_field.type)) == {"inspect", "validate"}
+        assert set(get_args(command_field.type)) == {"inspect", "validate", "generate-defaults"}
 
     def test_cached(self):
         assert derive_cli_schema() is derive_cli_schema()

@@ -4,10 +4,24 @@ import pytest
 
 from tests.example_helpers import (
     EXAMPLE_ROOTS,
+    ScriptResult,
     normalize_output,
     resolve_placeholders,
     run_script,
 )
+
+# An example reports "not applicable on this interpreter" with exit code 77
+# (the Automake convention). The runner turns that into a pytest skip, so
+# version-specific knowledge stays inside the example.
+_SKIP_EXIT_CODE = 77
+
+
+def _run(script_path: Path, shim_dir: Path) -> ScriptResult:
+    result = run_script(script_path, shim_dir=shim_dir)
+    if result.returncode == _SKIP_EXIT_CODE:
+        pytest.skip(result.stderr.strip() or f"{script_path.name} is not supported on this interpreter")
+    return result
+
 
 # When a .sh file shares stem and parent with a .py file, the .sh is the
 # canonical entry point (it usually invokes the .py with realistic args).
@@ -33,13 +47,13 @@ _success_scripts = [s for s in example_scripts if s not in _error_scripts and s 
 
 @pytest.mark.parametrize("script_path", _success_scripts, ids=lambda p: p.name)
 def test_example_execution(script_path: Path, dature_shim_dir: Path) -> None:
-    result = run_script(script_path, shim_dir=dature_shim_dir)
+    result = _run(script_path, dature_shim_dir)
     assert result.returncode == 0, f"Script {script_path.name} failed!\n\nstderr:\n{result.stderr}"
 
 
 @pytest.mark.parametrize("script_path", _error_scripts, ids=lambda p: p.name)
 def test_example_expected_error(script_path: Path, dature_shim_dir: Path) -> None:
-    result = run_script(script_path, shim_dir=dature_shim_dir)
+    result = _run(script_path, dature_shim_dir)
     assert result.returncode != 0, f"Script {script_path.name} should have failed but exited with 0"
 
     expected = resolve_placeholders(script_path.with_suffix(".stderr").read_text(), script_path)
@@ -51,7 +65,7 @@ def test_example_expected_error(script_path: Path, dature_shim_dir: Path) -> Non
 
 @pytest.mark.parametrize("script_path", _stdout_scripts, ids=lambda p: p.name)
 def test_example_expected_stdout(script_path: Path, dature_shim_dir: Path) -> None:
-    result = run_script(script_path, shim_dir=dature_shim_dir)
+    result = _run(script_path, dature_shim_dir)
     assert result.returncode == 0, (
         f"Script {script_path.name} failed (returncode={result.returncode})\n\nstderr:\n{result.stderr}"
     )

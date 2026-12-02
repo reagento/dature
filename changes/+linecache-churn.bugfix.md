@@ -1,0 +1,1 @@
+With `cache_engine=False` (the default), compiled adaptix loaders are no longer kept in `linecache` and no longer get a unique filename on every call, removing per-call allocation churn and periodic resizes of the process-wide `linecache.cache`.

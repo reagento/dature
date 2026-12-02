@@ -5,10 +5,11 @@ description: >-
 
 # CLI
 
-dature ships with a `dature` console script — installed automatically with the package, no extra dependencies. It provides two subcommands:
+dature ships with a `dature` console script — installed automatically with the package, no extra dependencies. It provides three subcommands:
 
 - [`dature inspect`](#inspect) — print the [LoadReport](../advanced/debug.md) (sources, field origins, merged data) for an existing configuration.
 - [`dature validate`](#validate) — load the schema; exit `0` on success, `1` on validation failure, `2` on usage error.
+- [`dature generate-defaults`](#generate-defaults) — write a starter config file populated with your schemas' defaults.
 
 Run `dature --help` for the top-level summary or `dature <command> --help` for per-command flags.
 
@@ -126,6 +127,151 @@ Narrow the report to a single dotted path — `db.port` here resolves to a scala
     --8<-- "docs/examples/basic/cli/cli_inspect_field.stdout"
     ```
 
+## generate-defaults
+
+Writes a starter config file from the defaults of every dataclass your project loads through dature. Keys are spelled the way the loader reads them back, so the file is valid input as-is.
+
+```
+--8<-- "docs/examples/basic/cli/cli_generate_defaults_help.stdout"
+```
+
+| Flag | Description |
+|------|-------------|
+| `--schema MODULE:NAME` | Schema module — a file path or a dotted import path — and the attribute inside it. Repeatable. The attribute may be nested (`pkg:Container.Settings`). |
+| `--path DIR` | Scan a directory for `dature.load()` calls instead. Every scanned module is imported, so its top-level code runs — use `--exclude` for scripts and tests that have side effects. A module that raises on import is executed a second time with its `load(...)` calls disabled, so its side effects can repeat. Point `--path` at the directory with your configs rather than at the whole project. |
+| `--exclude PATTERN` | Directory name or glob to skip while scanning `--path`, in addition to the built-in list (`.venv`, `__pycache__`, `site-packages`, `.git`, `build`, `dist`, `node_modules`, `*.egg-info`, …). Repeatable. |
+| `--output FILE` | Destination file. The name and extension select the format — see [Formats](#formats). |
+| `--force` | Overwrite an existing output file. |
+
+`--schema` and `--path` are mutually exclusive and one of them is required.
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | File written. |
+| `1` | Generation failed — conflicting values for the same key, a schema that cannot be represented in the chosen format (e.g. root-level keys in INI), or a writer dependency missing. |
+| `2` | Usage error — unknown extension, malformed `--schema` or `--path` value, missing class, or an existing file without `--force`. |
+
+### How it works
+
+The command scans the given modules and looks for three shapes:
+
+- a class decorated with `@dature.load(...)` (the class *is* the schema);
+- a `load(..., schema=Settings)` call — anywhere, including inside a function;
+- a `Loader(..., schema=Settings)` / `conf.load(..., schema=Settings)` call.
+
+Unloaded dataclasses are skipped — that is the point.
+
+Source options are resolved statically from the call's syntax, so no source is instantiated — nothing is opened and no remote client is constructed. Literals, `F[Schema].field` paths and `Absolute("…")` aliases are understood; anything computed at runtime produces a warning and falls back to bare field names for that option.
+
+Naming options come from the source that reads the same format as `--output`, so an env prefix never leaks into a YAML file; when several such sources disagree, the last one wins (`last_wins`) with a warning.
+
+Nested dataclasses get their own section, default instances included; a field without a default becomes a placeholder — see [Formats](#formats) for how each writer spells it.
+
+A schema with every shape the writer cares about — required and optional fields of several types, and a nested dataclass:
+
+=== "generate_schema.py"
+
+    ```python
+    --8<-- "docs/examples/basic/cli/generate_schema.py"
+    ```
+
+The `.env` output goes to `.env.example` — see [Formats](#formats) for why that name matters:
+
+=== ".env"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_env.sh"
+    ```
+
+    ```text
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_env.stdout"
+    ```
+
+=== "JSON"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_json.sh"
+    ```
+
+    ```json
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_json.stdout"
+    ```
+
+=== "JSON5"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_json5.sh"
+    ```
+
+    ```json5
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_json5.stdout"
+    ```
+
+=== "YAML"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_yaml.sh"
+    ```
+
+    ```yaml
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_yaml.stdout"
+    ```
+
+=== "TOML"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_toml.sh"
+    ```
+
+    ```toml
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_toml.stdout"
+    ```
+
+=== "INI"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_ini.sh"
+    ```
+
+    ```ini
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_ini.stdout"
+    ```
+
+### Field descriptions (Python 3.14+)
+
+A `dataclasses.field(doc="…")` description becomes a comment above the key. The `doc` parameter exists from Python 3.14; on older interpreters the attribute is simply absent and no description comments are written.
+
+=== "generate_schema_docs.py"
+
+    ```python
+    --8<-- "docs/examples/basic/cli/generate_schema_docs.py:example"
+    ```
+
+=== "Command"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_docs.sh"
+    ```
+
+=== "Output"
+
+    ```text
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_docs.stdout"
+    ```
+
+### Formats
+
+| Path | Writer | Required field | Notes |
+|------|--------|----------------|-------|
+| `.env`, `.env.<name>`, `*.env`, `*.envfile` | built-in | Comment + empty value | Flat `KEY=value`; nesting is joined with `nested_sep` and keys are uppercased. Values are JSON-encoded where a scalar would be ambiguous. |
+| `.json` | built-in | `null`, no comment | No comments at all — descriptions are dropped too. |
+| `.json5` | `json-five` (extra `[json5]`) | `null` + `// required: <type>` | Comments preserved via the library's own model round-trip. |
+| `.yaml`, `.yml` | `ruamel.yaml` (extra `[yaml]`) | `null` + `# required: <type>` | Per-key comments. |
+| `.toml` | `toml-rs` (extra `[toml]`) | `""` + `# required: <type>` | `None` becomes `""`, which is how `TomlSource` reads an empty value. The document itself is written by `toml-rs`; comments are inserted after. |
+| `.ini`, `.cfg` | `configparser` (stdlib) | Comment + empty value | Keys must live in a section, so an `IniSource` without `prefix` is rejected with a clear message. |
+
+The env format is matched by file name first: a file named `.env` or starting with `.env.` is env **whatever its suffix** — `.env.local`, `.env.example` and even `.env.json` are all env. Otherwise the suffix decides, so `prod.env` and `app.envfile` are env too. A name like `app.env.local` is not supported: it neither starts with `.env.` nor ends in a known env suffix.
+
 ## validate
 
 Runs `load(*sources, schema=Schema, ...)` and reports the result via exit code. Use it as the final gate in CI/CD.
@@ -212,16 +358,15 @@ Use `\,` and `\=` to keep literal `,` / `=` inside a value:
 
 ## --schema MODULE:ATTR
 
-Import path to the dataclass schema. Internally the CLI passes the resolved class to the [`schema`](../api-reference.md#datureload) parameter of [`dature.load()`](../api-reference.md#datureload). Both `:` and final-dot separators work:
+`MODULE:ATTR` — only the colon separates the two, because the attribute may itself be nested. The module part may be a dotted import path or a file path:
 
-- `myapp.config:Settings` — recommended, unambiguous
-- `myapp.config.Settings` — convenient when the class is exported at top level
-
-Nested attributes after `:` are supported: `myapp:Container.Settings`.
+- `myapp.config:Settings` — the module `myapp/config.py`, class `Settings`
+- `config.py:Settings` — the same, named by file path
+- `myapp:Container.Settings` — a class nested in another class
 
 ## Global flags
 
-These flags are **generated from the signature of [`dature.load()`](../api-reference.md#datureload)** at startup — same names (with `_` → `-`), same types, same defaults. Adding a new parameter to `load()` adds the flag automatically; nothing in the CLI hard-codes the list.
+Same names (`_` → `-`), types and defaults as the matching [`load()`](../api-reference.md#datureload) parameters — the list follows the signature, so a new parameter appears here automatically.
 
 | CLI flag | `load()` parameter | Notes |
 |----------|--------------------|-------|

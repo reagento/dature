@@ -250,6 +250,14 @@ def all_types_gcp_secret_manager_file(examples_dir: Path) -> Path:
     return examples_dir / "sources" / "all_types_gcp_secret_manager.json"
 
 
+def _bind_to_parent(name: str, module: object) -> None:
+    """Point the parent package's attribute for the submodule *name* at *module*."""
+    parent_name, _, attribute = name.rpartition(".")
+    parent = sys.modules.get(parent_name)
+    if parent is not None:
+        setattr(parent, attribute, module)
+
+
 @pytest.fixture
 def block_import() -> Callable[..., AbstractContextManager[None]]:
     """Make ``import <module_name>`` fail inside the ``with`` block.
@@ -306,6 +314,12 @@ def block_import() -> Callable[..., AbstractContextManager[None]]:
                 # on entry, which would otherwise undo the restoration below.
                 sys.modules.update(evicted_dature)
                 sys.modules.update(removed)
+                # ``sys.modules`` is only half of the state: importing a submodule also binds it as
+                # an attribute of its parent package, so ``dature.sources.base`` would keep naming
+                # the copy imported inside the block (with its own classes) after the original is
+                # back in ``sys.modules``.
+                for key, module in evicted_dature.items():
+                    _bind_to_parent(key, module)
 
         return _ctx()
 
