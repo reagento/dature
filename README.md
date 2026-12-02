@@ -102,7 +102,7 @@ password: "my_secret_password"
   +-+---------------- 1 ----------------
     | dature.errors.exceptions.FieldLoadError:   [host]  Invalid variant: 'development'
     |    ├── host: "development"
-    |    │          ^^^^^^^^^^^
+    |    │           ^^^^^^^^^^^
     |    └── FILE 'config.yaml', line 1
     +------------------------------------
 ```
