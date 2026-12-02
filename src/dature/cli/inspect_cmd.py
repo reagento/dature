@@ -6,7 +6,7 @@ from dature.cli.parsing import (
     CliInspectArgs,
     build_load_kwargs_from_dataclass,
     build_sources,
-    import_attr,
+    import_schema_attr,
 )
 from dature.errors import DatureError, DatureErrorGroup
 from dature.errors.rendering import format_dature_error
@@ -14,7 +14,7 @@ from dature.errors.rendering import format_dature_error
 
 def cmd_inspect(args: CliInspectArgs) -> int:
     try:
-        schema = import_attr(args.schema)
+        schema = import_schema_attr(args.schema)
         sources = build_sources(args.source)
         load_kwargs = build_load_kwargs_from_dataclass(args)
     except (ValueError, TypeError, ImportError, AttributeError) as exc:

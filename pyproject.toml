@@ -266,6 +266,9 @@ python_functions = ["test_*"]
 pythonpath = [
     "src",
 ]
+filterwarnings = [
+    "ignore:The @wait_container_is_ready decorator is deprecated:DeprecationWarning:testcontainers.community.vault",
+]
 markers = [
     "integration: tests that require external services via testcontainers (e.g. Vault, Consul, etcd, ZooKeeper, LocalStack, Azure emulators)",
     "examples: tests that execute the docs example scripts as subprocesses",

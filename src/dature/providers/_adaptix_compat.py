@@ -21,6 +21,7 @@ from adaptix._internal.morphing.model.crown_definitions import (
     ExtraForbid,
     ExtraSaturate,
     InpDictCrown,
+    InpFieldCrown,
     InputNameLayout,
 )
 from adaptix._internal.morphing.model.loader_provider import ModelLoaderProvider
@@ -40,6 +41,7 @@ __all__ = [
     "ExtraForbid",
     "ExtraSaturate",
     "InpDictCrown",
+    "InpFieldCrown",
     "InputField",
     "InputNameLayout",
     "InputShape",

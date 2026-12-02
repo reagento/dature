@@ -1,0 +1,1 @@
+dature generate-defaults --help

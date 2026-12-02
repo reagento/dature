@@ -1,0 +1,148 @@
+{
+  // {header}
+  // required: str
+  "string_value": null,
+  // required: int
+  "integer_value": null,
+  // required: float
+  "float_value": null,
+  // required: bool
+  "boolean_value": null,
+  // required: NoneType
+  "none_value": null,
+  // required: Decimal
+  "decimal_value": null,
+  // required: float
+  "float_inf": null,
+  // required: float
+  "float_nan": null,
+  // required: date
+  "date_value": null,
+  // required: datetime
+  "datetime_value": null,
+  // required: datetime
+  "datetime_value_with_timezone": null,
+  // required: datetime
+  "datetime_value_with_z_timezone": null,
+  // required: time
+  "time_value": null,
+  // required: timedelta
+  "timedelta_value_with_day": null,
+  // required: timedelta
+  "timedelta_value_without_day": null,
+  // required: timedelta
+  "timedelta_value_without_seconds": null,
+  // required: list[str]
+  "list_strings": null,
+  // required: list[int]
+  "list_integers": null,
+  // required: list[Any]
+  "list_mixed": null,
+  // required: list[list[str]]
+  "list_nested": null,
+  // required: list[dict[str, Any]]
+  "list_dicts": null,
+  // required: tuple[int, int, int]
+  "tuple_simple": null,
+  // required: tuple[str, int, bool]
+  "tuple_mixed": null,
+  // required: tuple[tuple[int, ...], tuple[str, ...]]
+  "tuple_nested": null,
+  // required: set[int]
+  "set_integers": null,
+  // required: set[str]
+  "set_strings": null,
+  // required: dict[str, str]
+  "dict_simple": null,
+  // required: dict[str, Any]
+  "dict_mixed": null,
+  // required: dict[str, dict[str, Any]]
+  "dict_nested": null,
+  // required: dict[int, str]
+  "dict_int_keys": null,
+  // required: dict[str, list[dict[str, Any]]]
+  "dict_list_dict": null,
+  // required: bytes
+  "bytes_value": null,
+  // required: bytearray
+  "bytearray_value": null,
+  // required: complex
+  "complex_value": null,
+  // required: Base64UrlBytes
+  "base64url_bytes_value": null,
+  // required: Base64UrlStr
+  "base64url_str_value": null,
+  // required: SecretStr
+  "secret_str_value": null,
+  // required: PaymentCardNumber
+  "payment_card_number_value": null,
+  // required: ByteSize
+  "byte_size_value": null,
+  // required: Path
+  "path_value": null,
+  // required: PurePosixPath
+  "pure_posix_path_value": null,
+  // required: PureWindowsPath
+  "pure_windows_path_value": null,
+  // required: IPv4Address
+  "ipv4_address_value": null,
+  // required: IPv6Address
+  "ipv6_address_value": null,
+  // required: IPv4Network
+  "ipv4_network_value": null,
+  // required: IPv6Network
+  "ipv6_network_value": null,
+  // required: IPv4Interface
+  "ipv4_interface_value": null,
+  // required: IPv6Interface
+  "ipv6_interface_value": null,
+  // required: UUID
+  "uuid_value": null,
+  // required: URL
+  "url_value": null,
+  // required: str
+  "empty_string": null,
+  // required: list[Any]
+  "empty_list": null,
+  // required: dict[str, Any]
+  "empty_dict": null,
+  // required: int
+  "zero_int": null,
+  // required: float
+  "zero_float": null,
+  // required: bool
+  "false_bool": null,
+  // required: str | None
+  "optional_string": null,
+  // required: int | float | str
+  "union_type": null,
+  // required: list[dict[str, str | None]]
+  "nested_optional": null,
+  // required: list[int]
+  "range_values": null,
+  "nested_dc_single": {
+    // required: str
+    "city": null,
+    // required: str
+    "zip_code": null,
+  },
+  // required: list[examples.all_types_dataclass.NestedTag]
+  "nested_dc_list": null,
+  // required: dict[str, examples.all_types_dataclass.NestedAddress]
+  "nested_dc_dict": null,
+  // required: tuple[examples.all_types_dataclass.NestedTag, examples.all_types_dataclass.NestedTag]
+  "nested_dc_tuple": null,
+  // required: Color
+  "enum_value": null,
+  // required: Permission
+  "flag_value": null,
+  // required: Literal['debug', 'info', 'error']
+  "literal_value": null,
+  // required: re.Pattern[str]
+  "regex_pattern": null,
+  // required: Fraction
+  "fraction_value": null,
+  // required: collections.deque[str]
+  "deque_value": null,
+  "frozenset_value": null,
+}

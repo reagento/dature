@@ -29,12 +29,23 @@ class CliInspectArgs(CliCommonArgs, Protocol):
     format: str
 
 
+class CliGenerateDefaultsArgs(DataclassInstance, Protocol):
+    """Fields accessed on the ``generate-defaults`` subcommand's args dataclass."""
+
+    schema: list[str] | None
+    path: str | None
+    exclude: list[str] | None
+    output: str
+    force: bool
+
+
 class CliArgs(DataclassInstance, Protocol):
     """Top-level dataclass produced by :func:`derive_cli_schema`."""
 
-    command: Literal["inspect", "validate"]
+    command: Literal["inspect", "validate", "generate-defaults"]
     inspect: CliInspectArgs | None
     validate: CliCommonArgs | None
+    generate_defaults: CliGenerateDefaultsArgs | None
 
 
 CLI_LOAD_PARAMS: tuple[str, ...] = (
@@ -68,6 +79,19 @@ def import_attr(path: str) -> Any:  # noqa: ANN401
     for part in attr_path.split("."):
         obj = getattr(obj, part)
     return obj
+
+
+def import_schema_attr(path: str) -> Any:  # noqa: ANN401
+    """Import the class a ``--schema`` value names; only the colon separates it.
+
+    Unlike a ``--source type=`` path — where the class is the last segment and the
+    module everything before it — the attribute here may itself be nested
+    (``pkg:Container.Settings``), so accepting a dot would be ambiguous.
+    """
+    if ":" not in path:
+        msg = f"Invalid --schema value {path!r}: expected 'module:ClassName'"
+        raise ValueError(msg)
+    return import_attr(path)
 
 
 def split_escaped(text: str, sep: str, *, maxsplit: int = 0) -> list[str]:
@@ -305,12 +329,23 @@ def derive_cli_schema() -> type:
         ],
     )
     validate_args = make_dataclass("ValidateArgs", common)
+    generate_args = make_dataclass(
+        "GenerateDefaultsArgs",
+        [
+            ("output", str, field()),
+            ("schema", list[str] | None, field(default=None)),
+            ("path", str | None, field(default=None)),
+            ("exclude", list[str] | None, field(default=None)),
+            ("force", bool, field(default=False)),
+        ],
+    )
     return make_dataclass(
         "CliArgs",
         [
-            ("command", Literal["inspect", "validate"], field()),
+            ("command", Literal["inspect", "validate", "generate-defaults"], field()),
             ("inspect", inspect_args | None, field(default=None)),
             ("validate", validate_args | None, field(default=None)),
+            ("generate_defaults", generate_args | None, field(default=None)),
         ],
     )
 

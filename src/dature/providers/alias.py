@@ -184,10 +184,15 @@ def transform_dict(data: JSONValue, entries: list[AliasMapEntry]) -> JSONValue:
     return result
 
 
-def _get_entries_for_type(
+def entries_for_type(
     alias_map: dict[type[DataclassInstance] | str, list[AliasMapEntry]],
     target_type: type[DataclassInstance],
 ) -> list[AliasMapEntry] | None:
+    """Return the alias entries declared for *target_type*.
+
+    A ``FieldPath`` may name its owner by a string (``FieldPath(owner="User")``),
+    so the class name is accepted as a fallback for the type itself.
+    """
     entries = alias_map.get(target_type)
     if entries is not None:
         return entries
@@ -209,15 +214,12 @@ class AliasProvider(Provider):
         request: LoaderRequest,
     ) -> Callable[[JSONValue], JSONValue]:
         next_handler = mediator.provide_from_next()
-        target_type = request.last_loc.type
+        target_type = cast("type[DataclassInstance]", request.last_loc.type)
 
         if not is_dataclass(target_type):
             return next_handler
 
-        entries = _get_entries_for_type(
-            self._alias_map,
-            cast("type[DataclassInstance]", target_type),
-        )
+        entries = entries_for_type(self._alias_map, target_type)
         if entries is None:
             return next_handler
 
