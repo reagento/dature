@@ -1,1 +1,0 @@
-`--schema` now accepts only `module:attr`. The `module.Attr` spelling, previously taken by `dature inspect` and `dature validate`, is rejected as a usage error: a dot is ambiguous because the attribute may itself be nested (`pkg:Container.Settings`).
