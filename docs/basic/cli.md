@@ -141,15 +141,15 @@ Writes a starter config file from the defaults of every dataclass your project l
 | `--path DIR` | Scan a directory for `dature.load()` calls instead. Every scanned module is imported, so its top-level code runs — use `--exclude` for scripts and tests that have side effects. A module that raises on import is executed a second time with its `load(...)` calls disabled, so its side effects can repeat. Point `--path` at the directory with your configs rather than at the whole project. |
 | `--exclude PATTERN` | Directory name or glob to skip while scanning `--path`, in addition to the built-in list (`.venv`, `__pycache__`, `site-packages`, `.git`, `build`, `dist`, `node_modules`, `*.egg-info`, …). Repeatable. |
 | `--output FILE` | Destination file. The name and extension select the format — see [Formats](#formats). |
-| `--force` | Overwrite an existing output file. |
+| `--force` | Rewrite an existing output file from scratch instead of [updating it](#updating-an-existing-file). |
 
 `--schema` and `--path` are mutually exclusive and one of them is required.
 
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | File written. |
-| `1` | Generation failed — conflicting values for the same key, a schema that cannot be represented in the chosen format (e.g. root-level keys in INI), or a writer dependency missing. |
-| `2` | Usage error — unknown extension, malformed `--schema` or `--path` value, missing class, or an existing file without `--force`. |
+| `1` | Generation failed — conflicting values for the same key, a schema that cannot be represented in the chosen format (e.g. root-level keys in INI), a writer dependency missing, or an existing output file that cannot be read in its format (pass `--force` to replace it). |
+| `2` | Usage error — unknown extension, or a malformed `--schema` or `--path` value, or a missing class. |
 
 ### How it works
 
@@ -269,8 +269,63 @@ A `dataclasses.field(doc="…")` description becomes a comment above the key. Th
 | `.yaml`, `.yml` | `ruamel.yaml` (extra `[yaml]`) | `null` + `# required: <type>` | Per-key comments. |
 | `.toml` | `toml-rs` (extra `[toml]`) | `""` + `# required: <type>` | `None` becomes `""`, which is how `TomlSource` reads an empty value. The document itself is written by `toml-rs`; comments are inserted after. |
 | `.ini`, `.cfg` | `configparser` (stdlib) | Comment + empty value | Keys must live in a section, so an `IniSource` without `prefix` is rejected with a clear message. |
+| `.md`, `.markdown` | built-in | `yes` in the `Required` column, empty `Default` | A table of every key: `Key`, `Type`, `Required`, `Default`, `Description`. Keys are named as the environment reads them (`APP_DB__HOST`, with the `prefix` of an env source) when the schema has an env source, and as dotted field paths (`db.host`) otherwise. A `\|` in a value is escaped. |
 
 The env format is matched by file name first: a file named `.env` or starting with `.env.` is env **whatever its suffix** — `.env.local`, `.env.example` and even `.env.json` are all env. Otherwise the suffix decides, so `prod.env` and `app.envfile` are env too. A name like `app.env.local` is not supported: it neither starts with `.env.` nor ends in a known env suffix.
+
+### Markdown table
+
+A `.md` output is a reference of every variable the schemas read — handy for a README or for agreeing on the list with whoever runs the service:
+
+=== "Command"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_md.sh"
+    ```
+
+=== "Output"
+
+    ```markdown
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_md.stdout"
+    ```
+
+### Updating an existing file
+
+Running the command again on a file that is already there **updates it in place** instead of failing or starting over, so values somebody filled in survive a change of the schema:
+
+| In the file | Result |
+|-------------|--------|
+| A key the schemas still have, **filled** | Kept as it is. |
+| A key the schemas still have, **empty** (`null`, `""`, `KEY=`, an empty table cell) | Gets the current default; a field without a default stays a placeholder. |
+| A key the schemas now have and the file lacks | Added with its default. |
+| A key the schemas no longer have, **empty** | Removed — it was a placeholder. |
+| A key the schemas no longer have, **filled** | Kept and reported as `warning: <key>: no longer produced by the schemas but holds a value — kept`. |
+
+`false`, `0` and `[]` count as filled: only a missing value is overwritten, never one somebody chose. A value that merely equals an old default is also filled — the file does not remember where a value came from.
+
+The file is read back in the format its name selects, so it has to be valid for it; an unreadable file is left untouched and the command exits with `1`. Comments you added by hand are not preserved — the file is rewritten from the merged document, like any generated one. The first line of output says `Updated` instead of `Generated` when a file was merged into.
+
+In this example the env file already holds `APP_API_KEY=s3cr3t`, an empty `APP_NAME=`, a stale, empty `APP_OLD_EMPTY=` and `APP_LEGACY_MODE=compat`, which the schema does not have. The empty ones are filled or dropped, `APP_LEGACY_MODE` stays at the end (with a warning on stderr); the schema is `generate_schema.py:Settings` from above:
+
+=== "generate_schema.py"
+
+    ```python
+    --8<-- "docs/examples/basic/cli/generate_schema.py"
+    ```
+
+=== "Command"
+
+    ```bash
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_merge.sh"
+    ```
+
+=== "Output"
+
+    ```text
+    --8<-- "docs/examples/basic/cli/cli_generate_defaults_merge.stdout"
+    ```
+
+Pass `--force` to ignore the existing file and write a fresh one.
 
 ## validate
 

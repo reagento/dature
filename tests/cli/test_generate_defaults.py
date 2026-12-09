@@ -122,6 +122,67 @@ class TestFormats:
 
 REQUIRED_SCHEMA = "required"
 
+MARKDOWN_HEAD = "| Key | Type | Required | Default | Description |\n|---|---|---|---|---|\n"
+
+
+class TestMarkdown:
+    def test_without_an_env_source_keys_are_dotted_paths(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.md"
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert stdout == f"Generated {out} from 1 schema(s): Settings\n"
+        assert out.read_text() == (
+            f"<!-- {_header('function_mode')} -->\n\n{MARKDOWN_HEAD}"
+            "| app_name | str | no | demo |  |\n"
+            "| debug | bool | no | false |  |\n"
+            "| db.host | str | no | localhost |  |\n"
+            "| db.port | int | no | 5432 |  |\n"
+        )
+
+    def test_an_env_source_names_the_keys_like_the_environment(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.md"
+
+        code, _, stderr = run_cli("generate-defaults", "--schema", _schema("env_prefix"), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert out.read_text() == (
+            f"<!-- {_header('env_prefix')} -->\n\n{MARKDOWN_HEAD}"
+            "| APP_API_KEY | str | no | k |  |\n"
+            "| APP_DB__HOST | str | no | localhost |  |\n"
+        )
+
+    def test_a_required_field_has_no_default(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.md"
+
+        run_cli("generate-defaults", "--schema", _schema(REQUIRED_SCHEMA), "--output", str(out))
+
+        assert out.read_text() == (
+            f"<!-- {_header(REQUIRED_SCHEMA)} -->\n\n{MARKDOWN_HEAD}"
+            "| host | str | yes |  |  |\n"
+            "| port | int | no | 80 |  |\n"
+        )
+
+    def test_a_second_run_keeps_the_filled_cells(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.md"
+        out.write_text(
+            f"{MARKDOWN_HEAD}"
+            "| host | str | yes | example.org |  |\n"
+            "| port | int | no |  |  |\n"
+            "| gone | str | no |  |  |\n"
+        )
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema(REQUIRED_SCHEMA), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert stdout == f"Updated {out} from 1 schema(s): Settings\n"
+        assert out.read_text() == (
+            f"<!-- {_header(REQUIRED_SCHEMA)} -->\n\n{MARKDOWN_HEAD}"
+            "| host | str | yes | example.org |  |\n"
+            "| port | int | no | 80 |  |\n"
+        )
+
 
 class TestRequiredFields:
     def test_json_writes_null(self, tmp_path: Path, run_cli) -> None:
@@ -384,15 +445,96 @@ class TestModuleReferences:
 
 
 class TestExistingFile:
-    def test_an_existing_file_requires_force(self, tmp_path: Path, run_cli) -> None:
+    def test_an_existing_env_file_is_merged(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / ".env"
+        out.write_text("APP_API_KEY=secret\nAPP_DB__HOST=\nOLD_EMPTY=\nOLD_FILLED=x\n")
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("env_prefix"), "--output", str(out))
+
+        assert code == 0
+        assert stdout == f"Updated {out} from 1 schema(s): Settings\n"
+        assert stderr == "warning: OLD_FILLED: no longer produced by the schemas but holds a value — kept\n"
+        assert out.read_text() == (
+            f"# {_header('env_prefix')}\n\nAPP_API_KEY=secret\n\nAPP_DB__HOST=localhost\n\nOLD_FILLED=x\n"
+        )
+
+    def test_a_second_run_changes_nothing(self, tmp_path: Path, run_cli) -> None:
         out = tmp_path / "out.json"
-        out.write_text("keep me")
+        run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+        first = out.read_text()
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert stdout == f"Updated {out} from 1 schema(s): Settings\n"
+        assert out.read_text() == first
+
+    def test_a_json_file_keeps_filled_values_and_fills_the_rest(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.json"
+        out.write_text(
+            '{"app": {"app_name": "prod", "debug": null, "db": {"host": "", "port": 6000}, "stale": null}}',
+        )
 
         code, _, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
 
-        assert code == 2
-        assert stderr == f"error: {out} already exists — pass --force to overwrite\n"
+        assert (code, stderr) == (0, "")
+        assert out.read_text() == (
+            "{\n"
+            '  "app": {\n'
+            '    "app_name": "prod",\n'
+            '    "debug": false,\n'
+            '    "db": {\n'
+            '      "host": "localhost",\n'
+            '      "port": 6000\n'
+            "    }\n"
+            "  }\n"
+            "}\n"
+        )
+
+    def test_a_required_field_keeps_its_marker_once_filled(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.env"
+        out.write_text("HOST=db\n")
+
+        code, _, stderr = run_cli("generate-defaults", "--schema", _schema(REQUIRED_SCHEMA), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert out.read_text() == f"# {_header(REQUIRED_SCHEMA)}\n\n# required: str\nHOST=db\n\nPORT=80\n"
+
+    @pytest.mark.parametrize("content", ["", "  \n\n"])
+    def test_a_blank_file_is_generated_from_scratch(self, tmp_path: Path, run_cli, content: str) -> None:
+        out = tmp_path / "out.json"
+        out.write_text(content)
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+
+        assert (code, stderr) == (0, "")
+        assert stdout == f"Generated {out} from 1 schema(s): Settings\n"
+        assert out.read_text() == SETTINGS_JSON
+
+    def test_an_unreadable_file_is_left_untouched(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.json"
+        out.write_text("keep me")
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+
+        assert code == 1
+        assert stdout == ""
+        assert stderr == (
+            f"error: {out}: cannot read the existing json file: JSONDecodeError: "
+            "Expecting value: line 1 column 1 (char 0) — fix it or pass --force to overwrite it\n"
+        )
         assert out.read_text() == "keep me"
+
+    def test_a_file_that_is_not_utf8_is_left_untouched(self, tmp_path: Path, run_cli) -> None:
+        out = tmp_path / "out.json"
+        out.write_bytes(b"\xff\xfe")
+
+        code, stdout, stderr = run_cli("generate-defaults", "--schema", _schema("function_mode"), "--output", str(out))
+
+        assert (code, stdout) == (1, "")
+        assert stderr.startswith(f"error: {out}: cannot read the existing file: ")
+        assert stderr.endswith(" — fix it or pass --force to overwrite it\n")
+        assert out.read_bytes() == b"\xff\xfe"
 
     def test_force_overwrites(self, tmp_path: Path, run_cli) -> None:
         out = tmp_path / "out.json"
@@ -415,7 +557,7 @@ class TestUsageErrors:
         assert code == 2
         assert stderr == (
             "error: unsupported output format for 'o.xyz'. "
-            "Supported: .env, .envfile, .json, .json5, .yaml, .yml, .toml, .ini, .cfg\n"
+            "Supported: .env, .envfile, .json, .json5, .yaml, .yml, .toml, .ini, .cfg, .md, .markdown\n"
         )
 
     def test_schema_and_path_together(self, tmp_path: Path, run_cli) -> None:

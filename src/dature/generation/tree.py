@@ -39,6 +39,8 @@ class Leaf:
     value: Any
     type_repr: str
     doc: str | None = None
+    required: bool = False
+    """The field has no default; the value was filled in by the user (kept when merging into an existing file)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -13,5 +13,9 @@ options:
                         in addition to the built-in list (.venv, __pycache__,
                         site-packages, ...). Repeatable.
   --output FILE         Destination file; the extension selects the format
-                        (env, json, json5, yaml, toml, ini).
-  --force               Overwrite the output file if it already exists.
+                        (env, json, json5, yaml, toml, ini, md). An existing
+                        file is updated in place: new keys are added, empty
+                        values get the current default, filled values are
+                        kept.
+  --force               Rewrite the output file from scratch instead of
+                        merging into it.

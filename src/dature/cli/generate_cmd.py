@@ -7,6 +7,7 @@ from dature.cli.parsing import CliGenerateDefaultsArgs
 from dature.generation.discovery import collect_python_files
 from dature.generation.generate import GenerationError, generate
 from dature.generation.importing import ImportedModule, import_module_reporting
+from dature.generation.update import ExistingFileError
 from dature.generation.writers import format_for, supported_formats
 
 
@@ -111,6 +112,33 @@ def _collect_inputs(args: CliGenerateDefaultsArgs) -> tuple[list[ImportedModule]
     return modules, schemas
 
 
+def _existing_text(output: Path, *, force: bool) -> str | None:
+    """The file to merge into, or ``None`` when there is none or ``--force`` asks to start from scratch."""
+    if force or not output.exists():
+        return None
+    try:
+        return output.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        msg = f"cannot read the existing file: {exc}"
+        raise ExistingFileError(msg) from exc
+
+
+def _write(output: Path, text: str) -> int | None:
+    """Write *text* to *output*; returns an exit code only when that fails."""
+    # Encode before touching the file: ``write_text`` truncates first, so a value that
+    # cannot be encoded (bytes that are not UTF-8) would leave an existing file empty.
+    try:
+        payload = text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        return _fail(f"the generated text cannot be written as UTF-8: {exc}", 1)
+
+    try:
+        output.write_bytes(payload)
+    except OSError as exc:
+        return _fail(str(exc), 1)
+    return None
+
+
 def cmd_generate_defaults(args: CliGenerateDefaultsArgs) -> int:
     """Run ``dature generate-defaults``; returns the process exit code."""
     output = Path(args.output)
@@ -121,16 +149,16 @@ def cmd_generate_defaults(args: CliGenerateDefaultsArgs) -> int:
     if fmt is None:
         return _fail(f"unsupported output format for {output.name!r}. Supported: {supported_formats()}", 2)
 
-    if output.exists() and not args.force:
-        return _fail(f"{output} already exists — pass --force to overwrite", 2)
-
     try:
         modules, schemas = _collect_inputs(args)
     except GenerationError as exc:
         return _fail(str(exc), 2)
 
     try:
-        result = generate(modules, fmt, explicit_schemas=schemas)
+        existing_text = _existing_text(output, force=args.force)
+        result = generate(modules, fmt, explicit_schemas=schemas, existing_text=existing_text)
+    except ExistingFileError as exc:
+        return _fail(f"{output}: {exc} — fix it or pass --force to overwrite it", 1)
     except (GenerationError, ValueError, TypeError, ImportError) as exc:
         return _fail(str(exc), 1)
     except Exception as exc:  # noqa: BLE001 — a CLI reports any failure as a message, not a traceback
@@ -139,18 +167,10 @@ def cmd_generate_defaults(args: CliGenerateDefaultsArgs) -> int:
     if result.warnings:
         sys.stderr.write("".join(f"warning: {warning}\n" for warning in result.warnings))
 
-    # Encode before touching the file: ``write_text`` truncates first, so a value that
-    # cannot be encoded (bytes that are not UTF-8) would leave an existing file empty.
-    try:
-        payload = result.text.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        return _fail(f"the generated text cannot be written as UTF-8: {exc}", 1)
-
-    try:
-        output.write_bytes(payload)
-    except OSError as exc:
-        return _fail(str(exc), 1)
+    if (code := _write(output, result.text)) is not None:
+        return code
 
     schemas_label = ", ".join(result.schemas)
-    print(f"Generated {output} from {len(result.schemas)} schema(s): {schemas_label}")
+    verb = "Updated" if result.merged else "Generated"
+    print(f"{verb} {output} from {len(result.schemas)} schema(s): {schemas_label}")
     return 0

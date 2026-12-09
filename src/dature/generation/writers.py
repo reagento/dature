@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from dature._deps import require_dep
-from dature.generation.tree import Leaf, Required, Section
+from dature.generation.tree import Leaf, Node, Required, Section
 
 type Renderer = Callable[..., str]
 """``render(section, *, header)`` — the tree is already named and, for a flat format, flattened."""
@@ -45,6 +45,8 @@ class Format:
     render: Renderer
     flat: bool = False
     """Keys are one flat string (``PREFIX_A__B``) rather than a nested mapping."""
+    dotted_fallback: bool = False
+    """Without a source that reads this format, flat keys are dotted field paths (``db.host``), not upper-case."""
 
 
 def format_for(filename: str) -> Format | None:
@@ -76,6 +78,11 @@ def _value_of(node: Leaf | Required) -> Any:  # noqa: ANN401
     return None if isinstance(node, Required) else node.value
 
 
+def is_required(node: Node) -> bool:
+    """Whether the field has no default — also after a user filled its value in."""
+    return isinstance(node, Required) or (isinstance(node, Leaf) and node.required)
+
+
 def _plain(section: Section) -> dict[str, Any]:
     """The document as plain mappings; a ``Required`` field becomes ``None``."""
     result: dict[str, Any] = {}
@@ -93,7 +100,7 @@ def _notes(section: Section, path: tuple[str, ...] = ()) -> dict[tuple[str, ...]
     notes: dict[tuple[str, ...], list[str]] = {}
     for key, node in section.children.items():
         texts = [node.doc] if node.doc else []
-        if isinstance(node, Required):
+        if is_required(node) and not isinstance(node, Section):
             texts.append(f"required: {node.type_repr}")
         if texts:
             notes[(*path, key)] = texts
@@ -392,6 +399,52 @@ def _unquote(key: str) -> str:
     return json.loads(key) if key.startswith('"') else key
 
 
+MARKDOWN_COLUMNS: Final[tuple[str, ...]] = ("Key", "Type", "Required", "Default", "Description")
+
+
+def _md_cell(text: str) -> str:
+    """Make *text* safe for one table cell: a pipe would end it, a newline would end the row."""
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def _md_rows(section: Section, path: tuple[str, ...] = ()) -> list[tuple[str, Leaf | Required]]:
+    """Every field as ``(key, node)``; a nested section is flattened with ``.``."""
+    rows: list[tuple[str, Leaf | Required]] = []
+    for key, node in section.children.items():
+        if isinstance(node, Section):
+            rows.extend(_md_rows(node, (*path, key)))
+        else:
+            rows.append((".".join((*path, key)), node))
+    return rows
+
+
+def render_markdown(section: Section, *, header: list[str]) -> str:
+    """Write a Markdown table of every key: name, type, whether it is required, default and description.
+
+    The header goes into an HTML comment, the only comment Markdown has. A field
+    without a default has an empty ``Default`` cell.
+    """
+    lines = _header(header, "<!--")
+    lines = [f"{line} -->" for line in lines]
+    if lines:
+        lines.append("")
+
+    lines.append("| " + " | ".join(MARKDOWN_COLUMNS) + " |")
+    lines.append("|" + "|".join("---" for _ in MARKDOWN_COLUMNS) + "|")
+    for key, node in _md_rows(section):
+        default = "" if isinstance(node, Required) else _text_value(_value_of(node))
+        cells = (
+            key,
+            node.type_repr,
+            "yes" if is_required(node) else "no",
+            default,
+            node.doc or "",
+        )
+        lines.append("| " + " | ".join(_md_cell(cell) for cell in cells) + " |")
+
+    return "\n".join(lines) + "\n"
+
+
 FORMATS: Final[tuple[Format, ...]] = (
     Format("env", (".env", ".envfile"), ("env", "envfile"), render_env, flat=True),
     Format("json", (".json",), ("json",), render_json),
@@ -399,4 +452,5 @@ FORMATS: Final[tuple[Format, ...]] = (
     Format("yaml", (".yaml", ".yml"), ("yaml1.1", "yaml1.2"), render_yaml),
     Format("toml", (".toml",), ("toml1.0", "toml1.1"), render_toml),
     Format("ini", (".ini", ".cfg"), ("ini",), render_ini),
+    Format("markdown", (".md", ".markdown"), ("env", "envfile"), render_markdown, flat=True, dotted_fallback=True),
 )

@@ -45,12 +45,16 @@ def _add_generate_defaults_args(parser: argparse.ArgumentParser) -> None:
         "--output",
         required=True,
         metavar="FILE",
-        help="Destination file; the extension selects the format (env, json, json5, yaml, toml, ini).",
+        help=(
+            "Destination file; the extension selects the format (env, json, json5, yaml, toml, ini, md). "
+            "An existing file is updated in place: new keys are added, empty values get the current default, "
+            "filled values are kept."
+        ),
     )
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Overwrite the output file if it already exists.",
+        help="Rewrite the output file from scratch instead of merging into it.",
     )
 
 

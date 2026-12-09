@@ -17,6 +17,7 @@ from dature.generation.writers import (
     render_ini,
     render_json,
     render_json5,
+    render_markdown,
     render_toml,
     render_yaml,
     supported_formats,
@@ -46,6 +47,8 @@ class TestFormatFor:
             pytest.param("out.toml", "toml", id="toml"),
             pytest.param("out.ini", "ini", id="ini"),
             pytest.param("out.cfg", "ini", id="cfg"),
+            pytest.param("out.md", "markdown", id="md"),
+            pytest.param("out.markdown", "markdown", id="markdown"),
             pytest.param("out.txt", None, id="unknown-extension"),
             pytest.param("noext", None, id="no-extension"),
         ],
@@ -61,7 +64,60 @@ class TestFormatFor:
 
 
 def test_supported_formats_lists_every_extension() -> None:
-    assert supported_formats() == ".env, .envfile, .json, .json5, .yaml, .yml, .toml, .ini, .cfg"
+    assert supported_formats() == ".env, .envfile, .json, .json5, .yaml, .yml, .toml, .ini, .cfg, .md, .markdown"
+
+
+class TestRenderMarkdown:
+    def test_header_and_a_row_per_field(self) -> None:
+        document = Section(
+            children={
+                "host": Required(type_repr="str", doc="Database host"),
+                "port": Leaf(value=5432, type_repr="int"),
+                "debug": Leaf(value=False, type_repr="bool"),
+            },
+        )
+
+        assert render_markdown(document, header=["h"]) == (
+            "<!-- h -->\n"
+            "\n"
+            "| Key | Type | Required | Default | Description |\n"
+            "|---|---|---|---|---|\n"
+            "| host | str | yes |  | Database host |\n"
+            "| port | int | no | 5432 |  |\n"
+            "| debug | bool | no | false |  |\n"
+        )
+
+    def test_a_filled_required_field_is_still_required(self) -> None:
+        document = Section(children={"host": Leaf(value="db", type_repr="str", required=True)})
+
+        assert render_markdown(document, header=[]) == (
+            "| Key | Type | Required | Default | Description |\n|---|---|---|---|---|\n| host | str | yes | db |  |\n"
+        )
+
+    @pytest.mark.parametrize(
+        ("value", "doc", "row"),
+        [
+            pytest.param("a|b", None, "| k | t | no | a\\|b |  |", id="pipe-in-a-value"),
+            pytest.param("a\nb", None, "| k | t | no | a b |  |", id="newline-in-a-value"),
+            pytest.param("v", "x | y\nz", "| k | t | no | v | x \\| y z |", id="pipe-and-newline-in-a-doc"),
+            pytest.param(None, None, "| k | t | no |  |  |", id="none-is-empty"),
+            pytest.param([1, 2], None, "| k | t | no | [1, 2] |  |", id="list-is-json"),
+        ],
+    )
+    def test_cells_are_kept_on_one_row(self, value: Any, doc: str | None, row: str) -> None:
+        document = Section(children={"k": Leaf(value=value, type_repr="t", doc=doc)})
+
+        assert render_markdown(document, header=[]).splitlines()[2] == row
+
+    def test_a_nested_section_is_flattened_with_dots(self) -> None:
+        document = Section(children={"db": Section(children={"host": Leaf(value="h", type_repr="str")})})
+
+        assert render_markdown(document, header=[]).splitlines()[2:] == ["| db.host | str | no | h |  |"]
+
+    def test_an_empty_document_is_only_the_table_head(self) -> None:
+        assert render_markdown(Section(children={}), header=[]) == (
+            "| Key | Type | Required | Default | Description |\n|---|---|---|---|---|\n"
+        )
 
 
 class TestRenderEnv:
