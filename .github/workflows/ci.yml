@@ -38,7 +38,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: uv sync --all-extras --dev --group integration-tests
+        run: uv sync --all-extras --dev --group integration-tests --group recipes
 
       - name: Run ruff check
         run: uv run ruff check .
@@ -134,7 +134,7 @@ jobs:
         run: uv sync --all-extras --dev --upgrade-package adaptix==${{ matrix.adaptix-version }}
 
       - name: Run tests
-        run: uv run pytest -v --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory
+        run: uv run pytest -v --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory --ignore=tests/recipes
 
   leak-tests:
     needs: [lint]
@@ -183,6 +183,28 @@ jobs:
 
       - name: Run examples tests
         run: uv run pytest tests/examples -v
+
+  recipes-tests:
+    needs: [lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev --group recipes
+
+      - name: Run recipe tests
+        run: uv run pytest tests/recipes -v
 
   get-integration-jobs:
     runs-on: ubuntu-latest
@@ -257,7 +279,7 @@ jobs:
         run: uv run python -c "from importlib.metadata import version; print('typing_extensions', version('typing-extensions'))"
 
       - name: Run tests
-        run: uv run pytest -v --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory
+        run: uv run pytest -v --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory --ignore=tests/recipes
 
   coverage:
     permissions:
@@ -281,7 +303,7 @@ jobs:
         run: uv sync --all-extras --dev
 
       - name: Run tests with coverage
-        run: uv run pytest --cov --cov-report=term --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory
+        run: uv run pytest --cov --cov-report=term --ignore=tests/integration --ignore=tests/examples --ignore=tests/memory --ignore=tests/recipes
 
       - name: Extract coverage percentage
         id: cov
@@ -342,7 +364,7 @@ jobs:
 
   test-result:
     if: always()
-    needs: [test, coverage, integration-tests, examples-tests, typing-extensions-test, leak-tests]
+    needs: [test, coverage, integration-tests, examples-tests, recipes-tests, typing-extensions-test, leak-tests]
     runs-on: ubuntu-latest
     steps:
       - name: Check test results
@@ -365,6 +387,10 @@ jobs:
           fi
           if [[ "${{ needs.examples-tests.result }}" != "success" ]]; then
             echo "::error::Examples tests failed or were cancelled: ${{ needs.examples-tests.result }}"
+            exit 1
+          fi
+          if [[ "${{ needs.recipes-tests.result }}" != "success" ]]; then
+            echo "::error::Recipe tests failed or were cancelled: ${{ needs.recipes-tests.result }}"
             exit 1
           fi
           if [[ "${{ needs.typing-extensions-test.result }}" != "success" ]]; then

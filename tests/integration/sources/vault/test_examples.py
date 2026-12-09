@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 import pytest
 
-from tests.example_helpers import DOCS_EXAMPLES_DIR, run_script
+from tests.example_helpers import DOCS_EXAMPLES_DIR, assert_silent_success
 
 VAULT_EXAMPLES_DIR = DOCS_EXAMPLES_DIR / "advanced" / "remote" / "vault"
 
@@ -36,7 +36,4 @@ def vault_examples_env(vault_container, vault_client) -> dict[str, str]:
     [pytest.param(p, id=p.name) for p in sorted(VAULT_EXAMPLES_DIR.rglob("*.py"))],
 )
 def test_example_script(script: Path, vault_examples_env: dict[str, str]) -> None:
-    result = run_script(script, extra_env=vault_examples_env)
-    assert result.returncode == 0, f"{script.name} failed:\nstderr:\n{result.stderr}"
-    assert result.stderr == ""
-    assert result.stdout == ""
+    assert_silent_success(script, vault_examples_env)

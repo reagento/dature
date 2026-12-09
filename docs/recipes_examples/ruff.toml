@@ -1,0 +1,15 @@
+extend = "../../pyproject.toml"
+line-length = 80
+# Recipe dirs are named like the libraries they use (fastapi/, pytest/, ...): don't treat them as first-party.
+src = ["../../src"]
+
+[lint.per-file-ignores]
+"**/*.py" = [
+    "INP001",  # implicit namespace package
+    "S101",    # assert
+    "S106",    # hardcoded password in a keyword argument (fake values)
+    "PLR2004", # magic values in recipes
+    "RUF009",  # SecretStr() in dataclass defaults
+    "B008",    # Depends(...) in argument defaults: FastAPI idiom
+    "FAST002", # classic Depends signature instead of Annotated
+]
