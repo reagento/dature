@@ -1,0 +1,1 @@
+Fix the `Dependabot auto-merge`, `Labeler` and `Event Notifier` CI workflows failing on `pull_request_target`: GitHub now blocks this event in public repositories by default, so an Actions policy that allows `pull_request_target` and `issues` for these three workflows was added in the repository settings.
