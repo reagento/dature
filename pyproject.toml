@@ -410,4 +410,4 @@ recipes = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "examples", "recipes"]
+default-groups = ["dev", "examples"]
