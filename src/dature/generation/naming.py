@@ -37,6 +37,8 @@ class NamingSpec:
     nested_sep: str = "__"
     flat: bool = False
     """``True`` for env-style sources: keys are one flat string, not a nested mapping."""
+    uppercase: bool = True
+    """Upper-case flat keys (env convention); ``False`` keeps the field names as they are."""
 
 
 class _Renamer:
@@ -144,6 +146,7 @@ def _flatten(
         elif not path and key in verbatim:
             result[prefix + key] = child
         else:
-            result[prefix + spec.nested_sep.join((*path, key)).upper()] = child
+            name = spec.nested_sep.join((*path, key))
+            result[prefix + (name.upper() if spec.uppercase else name)] = child
 
     return result
