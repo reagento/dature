@@ -1,0 +1,3 @@
+db:
+  host: db.internal
+  port: not-a-number

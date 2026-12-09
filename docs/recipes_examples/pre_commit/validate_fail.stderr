@@ -1,0 +1,7 @@
+  | dature.errors.exceptions.DatureConfigError: Settings loading errors (1)
+  +-+---------------- 1 ----------------
+    | dature.errors.exceptions.FieldLoadError:   [db.port]  invalid literal for int() with base 10: '<REDACTED>'
+    |    ├── port: <REDACTED>
+    |    │         ^^^^^^^^^^
+    |    └── FILE 'sources/invalid.yaml', line 3
+    +------------------------------------

@@ -25,7 +25,7 @@ The trade-off is coupling: your config must be a Pydantic model, custom types ne
 | **Error messages** | Pydantic `ValidationError` | Human-readable: source file, line number, context snippet |
 | **Debug / audit** | No | `debug=True` — which source provided each value |
 | **Validation** | Pydantic `field_validator`, `model_validator` (pre/post), constraints | `Annotated` validators, root validators, custom validators, `__post_init__` |
-| **Ecosystem** | FastAPI, SQLModel, LangChain integration | Framework-agnostic |
+| **Ecosystem** | FastAPI, SQLModel, LangChain integration | [Framework-agnostic](../recipes/index.md) |
 | **Dependency** | pydantic (Rust core) | adaptix + stdlib dataclasses |
 
 ## dataclasses, Not Pydantic Models

@@ -1,0 +1,1 @@
+Add a **Recipes** section with integration guides for dishka, FastAPI, Litestar, Django Modern REST, Celery, FastStream, Huey, Alembic, pytest, pre-commit/CI, OpenTelemetry and Prometheus. Every Python example is run in CI from `docs/recipes_examples/`.

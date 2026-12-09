@@ -13,6 +13,7 @@ import time_machine
 
 from dature.config import default_config
 from dature.reloading.scheduler import Scheduler
+from tests.example_helpers import make_dature_shim
 
 
 @pytest.fixture
@@ -38,6 +39,15 @@ def time_control() -> Generator[time_machine.Traveller, None, None]:
             patch("time.perf_counter", side_effect=fake_monotonic),
         ):
             yield traveller
+
+
+@pytest.fixture(scope="session")
+def dature_shim_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Provide a directory with a ``dature`` shim that proxies to ``python -m dature.cli``.
+
+    Put on ``PATH`` for ``.sh`` example/recipe scripts.
+    """
+    return make_dature_shim(tmp_path_factory.mktemp("dature-shim"))
 
 
 @pytest.fixture

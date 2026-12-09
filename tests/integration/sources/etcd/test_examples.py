@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.example_helpers import DOCS_EXAMPLES_DIR, run_script
+from tests.example_helpers import DOCS_EXAMPLES_DIR, assert_silent_success
 from tests.integration.sources.etcd.helpers import etcd_address
 
 ETCD_EXAMPLES_DIR = DOCS_EXAMPLES_DIR / "advanced" / "remote" / "etcd"
@@ -34,8 +34,4 @@ def etcd_examples_env(etcd_container, etcd_client, etcd_internal_port) -> dict[s
     [pytest.param(p, id=p.name) for p in sorted(ETCD_EXAMPLES_DIR.rglob("*.py"))],
 )
 def test_example_script(script: Path, etcd_examples_env: dict[str, str]) -> None:
-    result = run_script(script, extra_env=etcd_examples_env)
-
-    assert result.returncode == 0, f"{script.name} failed:\nstderr:\n{result.stderr}"
-    assert result.stderr == ""
-    assert result.stdout == ""
+    assert_silent_success(script, etcd_examples_env)
