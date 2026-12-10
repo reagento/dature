@@ -20,12 +20,22 @@ def datetime_from_string(value: str) -> datetime:
 
 
 def time_from_string(value: str) -> time:
+    """Parse ``HH:MM``/``HH:MM:SS``, reporting the whole input on any malformed part.
+
+    The message names *value* rather than the failing piece: error rendering masks the
+    field's value by substituting it in the text, so a message quoting only part of it
+    (``int()``'s ``'12'`` out of ``'12:xx'``) would leave the rest of the value visible.
+    """
     parts = value.split(":")
-    if len(parts) == TIME_PARTS_WITH_SECONDS:
-        return time(int(parts[0]), int(parts[1]), int(parts[2]))
-    if len(parts) == TIME_PARTS_WITHOUT_SECONDS:
-        return time(int(parts[0]), int(parts[1]))
-    msg = f"Invalid time format: {value}"
+    try:
+        if len(parts) == TIME_PARTS_WITH_SECONDS:
+            return time(int(parts[0]), int(parts[1]), int(parts[2]))
+        if len(parts) == TIME_PARTS_WITHOUT_SECONDS:
+            return time(int(parts[0]), int(parts[1]))
+    except ValueError as exc:
+        msg = f"Invalid time format: {value!r}"
+        raise ValueError(msg) from exc
+    msg = f"Invalid time format: {value!r}"
     raise ValueError(msg)
 
 
@@ -92,11 +102,7 @@ def int_from_string(value: str | int) -> int:
         raise TypeLoadError(int, value)
     if isinstance(value, int):
         return value
-    try:
-        return int(value)
-    except ValueError as exc:
-        exc.input_value = value  # type: ignore[attr-defined]
-        raise
+    return int(value)
 
 
 def float_passthrough(value: float) -> float:
