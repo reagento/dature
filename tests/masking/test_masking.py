@@ -1,5 +1,7 @@
+import ipaddress
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, make_dataclass
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Literal
 from unittest.mock import patch
@@ -611,6 +613,136 @@ class TestSecretMaskingIntegration:
         field_error = exc_info.value.exceptions[0]
         assert isinstance(field_error, FieldLoadError)
         assert field_error.message == expected_message
+
+    @pytest.mark.parametrize(
+        ("field_type", "message_template"),
+        [
+            (float, "could not convert string to float: {value}"),
+            (date, "Invalid isoformat string: {value}"),
+            (datetime, "Invalid isoformat string: {value}"),
+            (time, "Invalid time format: {value}"),
+            (ipaddress.IPv4Address, "Expected 4 octets in {value}"),
+            (ipaddress.IPv6Network, "At least 3 parts expected in {value}"),
+        ],
+        ids=["float", "date", "datetime", "time", "ipv4", "ipv6network"],
+    )
+    @pytest.mark.parametrize(
+        ("masking_mode", "shown_value"),
+        [("none", "'not_a_number'"), ("all", "'<REDACTED>'")],
+    )
+    def test_quoted_load_error_value_respects_masking_mode(
+        self,
+        tmp_path: Path,
+        field_type: type,
+        message_template: str,
+        masking_mode: Literal["none", "all"],
+        shown_value: str,
+    ) -> None:
+        """Regression: a loader raising a bare exception used to leak the value in *every* mode."""
+        json_file = tmp_path / "config.json"
+        json_file.write_text('{"value": "not_a_number"}')
+        schema = make_dataclass("Cfg", [("value", field_type)])
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(JsonSource(file=json_file), masking_mode=masking_mode, schema=schema)
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == message_template.format(value=shown_value)
+        if masking_mode == "all":
+            assert "not_a_number" not in str(field_error)
+
+    @pytest.mark.parametrize(
+        ("field_name", "expected_message"),
+        [
+            ("password", "could not convert string to float: '<REDACTED>'"),
+            ("port", "could not convert string to float: 'not_a_number'"),
+        ],
+    )
+    def test_quoted_load_error_value_respects_secret_field_names(
+        self,
+        tmp_path: Path,
+        field_name: str,
+        expected_message: str,
+    ) -> None:
+        json_file = tmp_path / "config.json"
+        json_file.write_text(f'{{"{field_name}": "not_a_number"}}')
+        schema = make_dataclass("Cfg", [(field_name, float)])
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(JsonSource(file=json_file), masking_mode="secrets_only", schema=schema)
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == expected_message
+
+    def test_quoted_load_error_value_masks_through_field_alias(self, tmp_path: Path) -> None:
+        json_file = tmp_path / "config.json"
+
+        @dataclass
+        class Cfg:
+            port: float
+
+        json_file.write_text('{"listen_port": "not_a_number"}')
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(
+                JsonSource(file=json_file, field_mapping={F[Cfg].port: "listen_port"}),
+                masking_mode="all",
+                schema=Cfg,
+            )
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == "could not convert string to float: '<REDACTED>'"
+
+    def test_quoted_load_error_value_masks_user_type_loader(self, tmp_path: Path) -> None:
+        json_file = tmp_path / "config.json"
+        json_file.write_text('{"value": "not_a_number"}')
+
+        class Custom:
+            def __init__(self, raw: str) -> None:
+                msg = f"bad custom value: {raw!r}"
+                raise ValueError(msg)
+
+        schema = make_dataclass("Cfg", [("value", Custom)])
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(
+                JsonSource(file=json_file, type_loaders={Custom: Custom}),
+                masking_mode="all",
+                schema=schema,
+            )
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == "bad custom value: '<REDACTED>'"
+
+    def test_quoted_load_error_value_masks_escaped_repr(self, tmp_path: Path) -> None:
+        json_file = tmp_path / "config.json"
+        json_file.write_text('{"value": "line\\nbreak"}')
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(JsonSource(file=json_file), masking_mode="all", schema=make_dataclass("Cfg", [("value", float)]))
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == "could not convert string to float: '<REDACTED>'"
+        assert "break" not in str(field_error)
+
+    def test_load_error_message_without_value_stays_readable(self, tmp_path: Path) -> None:
+        """A message that quotes no value is passed through untouched, container or not."""
+        json_file = tmp_path / "config.json"
+        json_file.write_text('{"value": {"nested": "text"}}')
+
+        with pytest.raises(DatureConfigError) as exc_info:
+            load(JsonSource(file=json_file), masking_mode="all", schema=make_dataclass("Cfg", [("value", int)]))
+
+        field_error = exc_info.value.exceptions[0]
+        assert isinstance(field_error, FieldLoadError)
+        assert field_error.message == (
+            "int() argument must be a string, a bytes-like object or a real number, not 'dict'"
+        )
 
     def test_merge_decorator_error_message_masks_secrets(self, tmp_path: Path):
         json_file = tmp_path / "config.json"

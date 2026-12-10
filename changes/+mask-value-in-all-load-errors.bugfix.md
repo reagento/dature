@@ -1,0 +1,1 @@
+Mask the value of any field that fails to load, in every masking mode. Error messages used to keep the raw value for types whose loader raised a plain exception — `float`, `date`, `datetime`, `time`, `ipaddress` types and user `type_loaders` — even under `masking_mode="all"`.

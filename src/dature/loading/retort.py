@@ -10,6 +10,7 @@ from adaptix.provider import Provider
 from dature.loading.default_factory import FactoryNode, unsafe_factory_tree
 from dature.protocols import DataclassInstance
 from dature.providers.compiler import ephemeral_compilation_var
+from dature.providers.input_value import InputValueProvider
 from dature.providers.model import (
     ConstructorOverrideProvider,
     ModelToDictProvider,
@@ -189,6 +190,18 @@ class RetortCache:
     def _base(rich: bool) -> Retort:  # noqa: FBT001
         return BASE_RICH if rich else BASE_FAST
 
+    @staticmethod
+    def _error_marking_prefix(rich: bool) -> list[Provider]:  # noqa: FBT001
+        """Providers that must wrap *every* loader of the RICH retort.
+
+        Only RICH errors reach the user (``_DualRetort`` replays a failed FAST load through
+        RICH), so the wrapper is not paid for on the happy path. It has to be prepended to the
+        per-retort ``recipe`` rather than added to ``BASE_RICH``: ``.extend()`` puts new
+        providers *ahead* of the base's own, so a base-level provider would sit behind
+        ``format_loaders``/``_DEFAULT_LOADERS`` and never see their exceptions.
+        """
+        return [InputValueProvider()] if rich else []
+
     def _plain_key(
         self,
         source_idx: int,
@@ -269,7 +282,10 @@ class RetortCache:
         return self._get_or_build(
             key,
             lambda: self._base(rich).extend(
-                recipe=build_base_recipe(indexed.source, resolved_type_loaders=resolved_type_loaders)
+                recipe=[
+                    *self._error_marking_prefix(rich),
+                    *build_base_recipe(indexed.source, resolved_type_loaders=resolved_type_loaders),
+                ]
             ),
         )
 
@@ -403,7 +419,15 @@ class RetortCache:
             override = [ConstructorOverrideProvider(self.constructor, self._schema)] if self.constructor else []
             unsafe_factory_override = [RequireUnsafeFactoryFieldsProvider()]
             recipe = build_base_recipe(indexed.source, resolved_type_loaders=resolved_type_loaders)
-            return self._base(rich).extend(recipe=[*recipe, *unsafe_factory_override, *override, *self._root_providers])
+            return self._base(rich).extend(
+                recipe=[
+                    *self._error_marking_prefix(rich),
+                    *recipe,
+                    *unsafe_factory_override,
+                    *override,
+                    *self._root_providers,
+                ],
+            )
 
         key = self._final_key(indexed.index, rich, resolved_type_loaders)
         return self._get_or_build(key, build)
