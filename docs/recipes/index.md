@@ -11,6 +11,9 @@ state to initialise. An "integration" is therefore a small pattern — where to 
 
 Every Python example is a complete file imported from `docs/recipes_examples/` and run in CI.
 The `assert` lines are the expected result: if the page says it works, CI has checked it.
+In the dynamic examples, `threading.Event` and `reloaded.wait(...)` are part of that test
+scaffolding — they let the file wait for the background reload before asserting. An application
+does not need them: the next read already returns the reloaded config.
 
 | Recipe | What it covers |
 |--------|----------------|

@@ -27,12 +27,12 @@ failed = threading.Event()
 def on_reload(_config: "AppConfig") -> None:
     reloads.labels("ok").inc()
     last_reload.set_to_current_time()
-    reloaded.set()
+    reloaded.set()  # only needed to wait in this check
 
 
 def on_error(_error: Exception) -> None:
     reloads.labels("error").inc()
-    failed.set()
+    failed.set()  # only needed to wait in this check
 
 
 with tempfile.TemporaryDirectory() as tmp_dir:
