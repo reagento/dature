@@ -5,11 +5,12 @@ description: >-
 
 # CLI
 
-dature ships with a `dature` console script — installed automatically with the package, no extra dependencies. It provides three subcommands:
+dature ships with a `dature` console script — installed automatically with the package, no extra dependencies. It provides four subcommands:
 
 - [`dature inspect`](#inspect) — print the [LoadReport](../advanced/debug.md) (sources, field origins, merged data) for an existing configuration.
 - [`dature validate`](#validate) — load the schema; exit `0` on success, `1` on validation failure, `2` on usage error.
 - [`dature generate-defaults`](#generate-defaults) — write a starter config file populated with your schemas' defaults.
+- [`dature skills`](#skills) — install, list or remove the [agent skills](agent-skills.md) bundled with dature.
 
 Run `dature --help` for the top-level summary or `dature <command> --help` for per-command flags.
 
@@ -374,6 +375,22 @@ When validation fails, the error includes the field path, the offending value, a
     ```
     --8<-- "docs/examples/basic/cli/cli_validate_fail.stderr"
     ```
+
+## skills
+
+`dature skills {install,uninstall,list}` manages the [agent skills](agent-skills.md) that ship inside the package. It takes no `--schema` or `--source`.
+
+| Flag | Description |
+|------|-------------|
+| `--global` | Use your home directory instead of a project. |
+| `--target {agents,claude}` | Destination: `.agents/skills` (Codex, Gemini CLI, Copilot, OpenCode, …) or `.claude/skills` (Claude Code). Repeatable; default is both. |
+| `--dir DIR` | Project directory. Default: the nearest directory above the current one that holds `.git` or `pyproject.toml`; if there is none, the command fails and asks for `--dir`. |
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | Done. |
+| `1` | An entry with the same name exists that dature did not install, or a symlink cannot be created. |
+| `2` | Usage error — no project directory found. |
 
 ## --source spec
 

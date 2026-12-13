@@ -6,7 +6,9 @@ import types
 import typing
 from collections.abc import Sequence
 from dataclasses import field, make_dataclass
+from enum import StrEnum
 from functools import cache
+from pathlib import Path
 from typing import Any, Literal, Protocol, get_args, get_origin, get_type_hints
 
 from dature.field_path import F, FieldAny
@@ -39,13 +41,43 @@ class CliGenerateDefaultsArgs(DataclassInstance, Protocol):
     force: bool
 
 
+class SkillsTarget(StrEnum):
+    """Where ``dature skills`` puts the skills, named after the clients that read the directory.
+
+    ``agents`` is the cross-client convention (Codex, Gemini CLI, Copilot, OpenCode, ...);
+    Claude Code reads only its own directory.
+    """
+
+    AGENTS = "agents"
+    CLAUDE = "claude"
+
+    @property
+    def directory(self) -> Path:
+        """The skills directory, relative to the project or home directory."""
+        return Path(f".{self.value}") / "skills"
+
+
+class CliSkillsArgs(DataclassInstance, Protocol):
+    """Fields accessed on the ``skills`` subcommand's args dataclass.
+
+    ``global_`` and ``dir_`` carry a trailing underscore because ``global`` is a keyword
+    and ``dir`` shadows a builtin; the flags themselves are ``--global`` and ``--dir``.
+    """
+
+    action: Literal["install", "uninstall", "list"]
+    global_: bool
+    target: list[SkillsTarget] | None
+    dir_: str | None
+
+
 class CliArgs(DataclassInstance, Protocol):
     """Top-level dataclass produced by :func:`derive_cli_schema`."""
 
-    command: Literal["inspect", "validate", "generate-defaults"]
+    command: Literal["inspect", "validate", "generate-defaults", "skills"]
     inspect: CliInspectArgs | None
     validate: CliCommonArgs | None
     generate_defaults: CliGenerateDefaultsArgs | None
+    skills: CliSkillsArgs | None
 
 
 CLI_LOAD_PARAMS: tuple[str, ...] = (
@@ -339,13 +371,23 @@ def derive_cli_schema() -> type:
             ("force", bool, field(default=False)),
         ],
     )
+    skills_args = make_dataclass(
+        "SkillsArgs",
+        [
+            ("action", Literal["install", "uninstall", "list"], field()),
+            ("global_", bool, field(default=False)),
+            ("target", list[SkillsTarget] | None, field(default=None)),
+            ("dir_", str | None, field(default=None)),
+        ],
+    )
     return make_dataclass(
         "CliArgs",
         [
-            ("command", Literal["inspect", "validate", "generate-defaults"], field()),
+            ("command", Literal["inspect", "validate", "generate-defaults", "skills"], field()),
             ("inspect", inspect_args | None, field(default=None)),
             ("validate", validate_args | None, field(default=None)),
             ("generate_defaults", generate_args | None, field(default=None)),
+            ("skills", skills_args | None, field(default=None)),
         ],
     )
 

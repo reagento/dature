@@ -27,7 +27,7 @@ uv sync --all-extras --all-groups
 5. Run the checks:
 
    ```bash
-   uv run prek run --all-files   # ruff + mypy
+   uv run prek run --all-files   # ruff + mypy + pyright
    uv run pytest -q
    ```
 
@@ -65,6 +65,12 @@ uv run mkdocs serve
 Examples under `docs/examples/` and `examples/` are executed by `tests/examples/test_examples.py`.
 A script with a neighbouring `.stderr` file must fail with exactly that output;
 a script with a `.stdout` file must print exactly that.
+
+## Releasing
+
+1. Run the [Release workflow](https://github.com/reagento/dature/actions/workflows/release.yml) and choose bump type (`patch` / `minor` / `major`). The next version is calculated from the latest git tag automatically.
+2. The workflow builds the changelog from fragments and creates a PR.
+3. Merge the PR — CI automatically creates the tag, publishes to PyPI, creates a GitHub Release, and updates docs.
 
 ## Security
 
