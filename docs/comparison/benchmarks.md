@@ -5,6 +5,8 @@ description: >-
 
 # Performance Benchmarks
 
+> **Historical snapshot: 2026-12-13.** These results have not been regenerated for this documentation correction; treat them as point-in-time measurements, not current performance claims.
+
 Comparison of dature against pydantic-settings, python-decouple, dynaconf, and hydra, split
 into three independent costs:
 
@@ -47,10 +49,10 @@ library re-declares its model class each call, so it's apples-to-apples.
   pre-built and reused), so an RSS delta would read ~0; `tracemalloc` correctly captures the
   transient per-call allocation churn.
 
-Machine: Apple M3, Python 3.13.13.
+Machine / OS: Apple M3, macOS (version not recorded). Python: 3.13.13.
 Schema (flat): 8 fields — `host: str`, `port: int`, `debug: bool`, `max_connections: int`,
 `timeout: float`, `db_name: str`, `workers: int`, `log_level: str`.
-Library versions: pydantic-settings 2.14.2 · python-decouple 3.8 · dynaconf 3.2.13 · hydra-core 1.3.3.
+Library versions: dature (source revision `4d903b3`) · adaptix 3.0.0b12 · pydantic-settings 2.14.2 · python-decouple 3.8 · dynaconf 3.2.13 · hydra-core 1.3.3.
 
 ```bash
 uv sync --group benchmarks
