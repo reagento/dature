@@ -17,7 +17,7 @@ The trade-off is scope: Hydra is a **framework** that takes over your entry poin
 | **Config definition** | YAML files + `@dataclass` structured configs | stdlib `@dataclass` — single source of truth |
 | **Formats** | YAML only | YAML (1.1/1.2), JSON, JSON5, TOML (1.0/1.1), INI, `.env`, env vars, Docker secrets |
 | **Env variables** | `oc.env` resolver; no `.env` support | First-class: env vars, `.env` files, `${VAR:-default}` expansion in all formats + file paths |
-| **CLI overrides** | Built-in: `python app.py db.port=3306` + tab completion | No CLI |
+| **CLI overrides** | Built-in: `python app.py db.port=3306` + tab completion | No Hydra-style dot-notation overrides; supports [argparse](../advanced/cli/argparse.md) and [custom CLI sources](../advanced/cli/custom.md) for click/typer |
 | **Composition** | Config groups, defaults list, package overrides | Multi-source merge with explicit strategies |
 | **Parameter sweeps** | Built-in multirun + sweeper plugins (Ax, Optuna, etc.) | No — not a use case |
 | **Object instantiation** | `instantiate()` — creates objects from config with DI | No — config loading only |
@@ -30,7 +30,7 @@ The trade-off is scope: Hydra is a **framework** that takes over your entry poin
 | **Plugin system** | Sweepers, launchers, config sources, search path | Custom loaders via `Source` subclass |
 | **Dependencies** | `hydra-core` + `omegaconf` + `antlr4-runtime` | `adaptix` (pure Python) |
 | **Config result** | `OmegaConf.DictConfig` (dict-like wrapper) | Your actual `@dataclass` instance |
-| **Maintenance** | Last release: Dec 2022. [Acknowledged as unmaintained](https://github.com/facebookresearch/xformers/issues/848) by other Meta teams | Active development |
+| **Latest release** | [v1.3.8](https://github.com/hydra-ecosystem/hydra/releases/tag/v1.3.8), published 2026-10-25 | Active development |
 
 ## YAML-Only vs. Real-World Formats
 
@@ -137,12 +137,6 @@ To be fair — Hydra has powerful features designed for ML experimentation that 
 - **Plugin system** — extensible launchers (local, Submitit, Ray), sweepers, and config sources.
 - **Output management** — automatic output directories with saved config, logs, and overrides for each run. Essential for ML experiment tracking.
 - **Community ecosystem** — `hydra-zen` (Pythonic config generation), `lightning-hydra-template`, DVC integration.
-
-## Maintenance
-
-Hydra's last release (1.3.0) was in **December 2022**. Issues accumulate without maintainer response. Other Meta projects have [acknowledged it as unmaintained](https://github.com/facebookresearch/xformers/issues/848). The `hydra-zen` community project fills some gaps, but the core framework is effectively frozen.
-
-dature is under active development with a clear roadmap: remote sources (Vault, AWS SSM), built-in caching, and config watching.
 
 ## When to Use Hydra
 
