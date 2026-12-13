@@ -1,0 +1,1 @@
+`FieldGroupError` now shows where each field of a partially overridden group comes from: the file, the line number and the line itself with a caret under the value, instead of only the source repr. Fields from the same column (`changed` / `unchanged`) are listed one per entry, each with its own location. Secret values are masked as in other errors.

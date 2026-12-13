@@ -500,6 +500,7 @@ def load_and_merge[T: DataclassInstance](  # noqa: C901, PLR0915
             field_group_paths=field_group_paths,
             dataclass_name=schema.__name__,
             source_reprs=source_reprs,
+            source_ctxs=ctx.loaded_source_ctxs(),
         )
 
     if field_merge_strategies:

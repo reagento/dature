@@ -28,11 +28,7 @@ def bytes_passthrough(value: bytes) -> bytes:
 
 
 def complex_from_string(value: str) -> complex:
-    try:
-        return complex(value.replace(" ", ""))
-    except ValueError as exc:
-        exc.input_value = value  # type: ignore[attr-defined]
-        raise
+    return complex(value.replace(" ", ""))
 
 
 def timedelta_from_string(value: str) -> timedelta:
@@ -77,16 +73,8 @@ def secret_str_from_string(value: str) -> SecretStr:
 
 
 def payment_card_number_from_string(value: str) -> PaymentCardNumber:
-    try:
-        return PaymentCardNumber(value)
-    except ValueError as exc:
-        exc.input_value = value  # type: ignore[attr-defined]
-        raise
+    return PaymentCardNumber(value)
 
 
 def byte_size_from_string(value: str | int) -> ByteSize:
-    try:
-        return ByteSize(value)
-    except ValueError as exc:
-        exc.input_value = value  # type: ignore[attr-defined]
-        raise
+    return ByteSize(value)
