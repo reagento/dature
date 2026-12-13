@@ -18,7 +18,7 @@ reloaded = threading.Event()
 
 
 def on_reload(_config: "HotConfig") -> None:
-    reloaded.set()
+    reloaded.set()  # only needed to wait in this check
 
 
 @dature.load(

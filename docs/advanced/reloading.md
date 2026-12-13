@@ -39,6 +39,12 @@ explicitly, keep a reference to the `Loader` yourself:
 --8<-- "docs/examples/advanced/reloading/reloading_stop.py:example"
 ```
 
+Callbacks are optional notifications. You don't need them to get the new config: after a
+reload, the next `.load()` (or `Config()` in decorator mode) returns the reloaded instance.
+
+`threading.Event` in the examples is only there so the example can wait for the reload to
+happen before it prints the new value. Your application doesn't need it.
+
 `start_reload()`/`stop_reload()` are both idempotent-in-effect (the underlying trigger's
 `stop()` must itself be safe to call repeatedly, per its protocol contract) — the background
 reload thread starts lazily after the first successful `load()`, not at construction time.
