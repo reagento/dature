@@ -7,6 +7,8 @@ description: >-
 
 Load config from YAML, JSON, TOML, INI, ENV files, environment variables, Docker secrets and CLI with automatic type conversion, validation and human-readable error messages.
 
+![dature demo](assets/img/demo.gif)
+
 ---
 
 ## Features

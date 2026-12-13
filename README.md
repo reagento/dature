@@ -21,7 +21,21 @@
 
 </div>
 
+---
+
+<a href="https://www.star-history.com/?repos=reagento%2Fdature&type=timeline&releases=&legend=bottom-right">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=reagento/dature&type=timeline&theme=dark&legend=bottom-right" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=reagento/dature&type=timeline&legend=bottom-right" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=reagento/dature&type=timeline&legend=bottom-right" />
+ </picture>
+</a>
+
 **[Documentation](https://dature.readthedocs.io/)** | **[Changelog](https://dature.readthedocs.io/en/latest/changelog/)**
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/reagento/dature/main/docs/assets/img/demo.gif" alt="dature demo" width="700">
+</div>
 
 Type-safe configuration loader for Python dataclasses. Load config from YAML, JSON, TOML, INI, ENV files, environment variables, Docker secrets, CLI arguments, HashiCorp Vault, Consul, etcd, Apache ZooKeeper, AWS SSM, AWS Secrets Manager, Azure App Configuration, Azure Key Vault, and GCP Secret Manager — with automatic type conversion, validation, and human-readable error messages.
 
