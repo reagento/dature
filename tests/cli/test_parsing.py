@@ -285,13 +285,13 @@ class TestDeriveCliSchema:
     def test_top_level_fields(self):
         cls = derive_cli_schema()
         names = {f.name for f in fields(cls)}
-        assert names == {"command", "inspect", "validate", "generate_defaults"}
+        assert names == {"command", "inspect", "validate", "generate_defaults", "skills"}
 
     def test_command_is_literal(self):
         cls = derive_cli_schema()
         command_field = next(f for f in fields(cls) if f.name == "command")
         assert get_origin(command_field.type) is Literal
-        assert set(get_args(command_field.type)) == {"inspect", "validate", "generate-defaults"}
+        assert set(get_args(command_field.type)) == {"inspect", "validate", "generate-defaults", "skills"}
 
     def test_cached(self):
         assert derive_cli_schema() is derive_cli_schema()

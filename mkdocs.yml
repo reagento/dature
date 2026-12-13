@@ -50,6 +50,7 @@ nav:
     - Masking: basic/masking.md
     - Configure: basic/configure.md
     - CLI: basic/cli.md
+    - Agent Skills: basic/agent-skills.md
   - Advanced:
     - advanced/index.md
     - Merging & Strategies:
@@ -144,6 +145,7 @@ plugins:
           - basic/masking.md
           - basic/configure.md
           - basic/cli.md
+          - basic/agent-skills.md
         Advanced:
           - advanced/index.md
           - advanced/merge-strategies.md

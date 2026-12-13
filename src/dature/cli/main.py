@@ -4,7 +4,8 @@ from typing import cast
 
 from dature.cli.generate_cmd import cmd_generate_defaults
 from dature.cli.inspect_cmd import cmd_inspect
-from dature.cli.parsing import CliArgs, add_common_args, derive_cli_schema
+from dature.cli.parsing import CliArgs, SkillsTarget, add_common_args, derive_cli_schema
+from dature.cli.skills_cmd import cmd_skills
 from dature.cli.validate_cmd import cmd_validate
 from dature.field_path import F
 from dature.main import load
@@ -58,6 +59,42 @@ def _add_generate_defaults_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_skills_args(parser: argparse.ArgumentParser) -> None:
+    """Add ``skills`` flags.
+
+    The schema fields are ``global_`` and ``dir_`` (``global`` is a keyword, ``dir`` shadows a
+    builtin); the loader trims the trailing underscore, so they read the ``global`` and ``dir``
+    keys that argparse produces for ``--global`` and ``--dir``.
+    """
+    parser.add_argument(
+        "action",
+        choices=["install", "uninstall", "list"],
+        help="install: link the skills into the project; uninstall: remove them; list: show their state.",
+    )
+    parser.add_argument(
+        "--global",
+        action="store_true",
+        help="Use your home directory (~/.agents/skills, ~/.claude/skills) instead of the project.",
+    )
+    parser.add_argument(
+        "--target",
+        action="append",
+        choices=list(SkillsTarget),
+        help=(
+            f"Where to put the skills: '{SkillsTarget.AGENTS}' = {SkillsTarget.AGENTS.directory.as_posix()} "
+            f"(Codex, Gemini CLI, Copilot, OpenCode, ...), '{SkillsTarget.CLAUDE}' = "
+            f"{SkillsTarget.CLAUDE.directory.as_posix()} (Claude Code). Repeatable; default: both."
+        ),
+    )
+    parser.add_argument(
+        "--dir",
+        metavar="DIR",
+        help=(
+            "Project directory. Default: the nearest directory above the current one that holds .git or pyproject.toml."
+        ),
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dature",
@@ -95,6 +132,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_generate_defaults_args(generate)
 
+    skills = subparsers.add_parser(
+        "skills",
+        help="Install, remove or list the agent skills bundled with dature.",
+    )
+    _add_skills_args(skills)
+
     return parser
 
 
@@ -116,6 +159,8 @@ def main() -> int:
         return cmd_validate(cli_args.validate)
     if cli_args.generate_defaults is not None:
         return cmd_generate_defaults(cli_args.generate_defaults)
+    if cli_args.skills is not None:
+        return cmd_skills(cli_args.skills)
     msg = f"unreachable: unknown command {cli_args.command!r}"
     raise RuntimeError(msg)
 

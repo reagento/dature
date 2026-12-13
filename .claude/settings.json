@@ -44,7 +44,7 @@
           },
           {
             "type": "command",
-            "command": "bash -c 'src_changed=$(git diff --name-only HEAD 2>/dev/null | grep -c \"^src/\" || true); claude_changed=$(git diff --name-only HEAD 2>/dev/null | grep -c \"^\\.claude/\" || true); if [ \"$src_changed\" -gt 0 ] && [ \"$claude_changed\" -eq 0 ]; then echo \"[claude-docs] src/ was modified but .claude/ was not — did you introduce new patterns, conventions, or commands worth documenting in CLAUDE.md or commands/?\" ; fi'"
+            "command": "bash -c 'src_changed=$(git diff --name-only HEAD 2>/dev/null | grep -c \"^src/\" || true); claude_changed=$(git diff --name-only HEAD 2>/dev/null | grep -cE \"^(\\.claude/|\\.agents/|AGENTS\\.md|src/dature/_skills/)\" || true); if [ \"$src_changed\" -gt 0 ] && [ \"$claude_changed\" -eq 0 ]; then echo \"[agent-docs] src/ was modified but AGENTS.md, .agents/skills/ and src/dature/_skills/ were not — did you introduce new patterns, conventions or public API worth documenting there?\" ; fi'"
           }
         ]
       }
