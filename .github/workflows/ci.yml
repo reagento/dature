@@ -68,53 +68,29 @@ jobs:
         run: pip install packaging
 
       - id: filter
-        shell: python
-        run: |
-          import json, os, re, urllib.request, tomllib
-          from packaging.specifiers import SpecifierSet
-          from packaging.version import Version
+        run: python .github/scripts/get_adaptix_versions.py
 
-          # 1. Fetch adaptix data from PyPI
-          with urllib.request.urlopen("https://pypi.org/pypi/adaptix/json") as response:
-              data = json.loads(response.read())
+  get-python-versions:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.compute.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-          # 2. Parse version constraint from pyproject.toml
-          with open("pyproject.toml", "rb") as f:
-              pyproject = tomllib.load(f)
-              deps = pyproject.get("project", {}).get("dependencies", [])
-              # Find 'adaptix>=3.0.0b11' and extract the specifier
-              raw_spec = next((d for d in deps if d.startswith("adaptix")), "adaptix>=0")
-              spec_str = raw_spec.replace("adaptix", "").strip()
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
 
-          spec = SpecifierSet(spec_str)
-
-          # 3. Collect all non-yanked 3.x versions
-          all_versions = [
-              v for v, info in data["releases"].items()
-              if v.startswith("3.") and not any(r.get("yanked") for r in info)
-          ]
-
-          # 4. Sort and group (keep only the latest patch/beta per branch)
-          all_versions.sort(key=Version)
-          grouped = {}
-          for v in all_versions:
-              # Group by prefix (strip the trailing part: .1 or b11)
-              prefix = re.sub(r"(?<=[a-z])[0-9]+$|(?<=\.)[0-9]+$", "", v)
-              grouped[prefix] = v
-
-          # 5. Filter by pyproject.toml constraint
-          final_versions = [v for v in grouped.values() if Version(v) in spec]
-
-          # Write result for the matrix
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write(f"versions={json.dumps(final_versions)}\n")
+      - id: compute
+        run: python .github/scripts/get_python_versions.py
 
   test:
-    needs: [lint, get-adaptix-versions]
+    needs: [lint, get-adaptix-versions, get-python-versions]
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        python-version: ['3.12', '3.13', '3.14']
+        python-version: ${{ fromJson(needs.get-python-versions.outputs.versions) }}
         os: [ubuntu-latest, windows-latest, macos-latest]
         adaptix-version: ${{ fromJson(needs.get-adaptix-versions.outputs.versions) }}
     steps:
@@ -225,13 +201,14 @@ jobs:
         run: python .github/scripts/get_integration_jobs.py
 
   integration-tests:
-    name: integration-tests (${{ matrix.job.name }})
-    needs: [lint, get-integration-jobs]
+    name: integration-tests (${{ matrix.job.name }}, py${{ matrix.python-version }})
+    needs: [lint, get-integration-jobs, get-python-versions]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         job: ${{ fromJson(needs.get-integration-jobs.outputs.jobs) }}
+        python-version: ${{ fromJson(needs.get-python-versions.outputs.versions) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -240,10 +217,10 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: uv sync --all-extras --group integration-tests --dev ${{ matrix.job.flags }}
@@ -253,12 +230,12 @@ jobs:
 
   typing-extensions-test:
     name: typing-extensions-test (py${{ matrix.python-version }})
-    needs: [lint]
+    needs: [lint, get-python-versions]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12', '3.13', '3.14']
+        python-version: ${{ fromJson(needs.get-python-versions.outputs.versions) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

@@ -38,6 +38,8 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
+    # Python 3.X classifiers below are the source of the CI version matrix
+    # (.github/scripts/get_python_versions.py).
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
