@@ -1,3 +1,4 @@
+import gc
 import linecache
 from dataclasses import dataclass, field
 from typing import Annotated, Any, cast
@@ -597,6 +598,7 @@ class TestGeneratedSourcesDoNotChurn:
 
         loader = Loader(MockSource(test_data={"name": "app", "port": 8080}), schema=Config, cache_engine=cache_engine)
         results = [loader.load(), loader.load()]
+        gc.collect()  # adaptix evicts the entry via a weakref callback on the closure
 
         generated = [key for key in linecache.cache if key.startswith("<adaptix generated")]
         assert results == [Config(name="app", port=8080)] * 2
