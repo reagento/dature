@@ -37,7 +37,6 @@ from dature.fields.payment_card import PaymentCardNumber
 from dature.fields.secret_str import SecretStr
 from dature.protocols import DataclassInstance
 from dature.providers.alias import AliasProvider
-from dature.providers.compiler import TrackingModelLoaderProvider
 from dature.providers.file_content import FileContentProvider
 from dature.providers.model import ImplicitNestedDefaultProvider
 from dature.providers.typed_dict import TypedDictModelLoaderProvider
@@ -164,20 +163,11 @@ def build_base_recipe(
 # AggregateLoadError that dature's error extraction relies on. The happy path loads through FAST;
 # on any failure the load is replayed through RICH (built lazily) to obtain the trailed error.
 # Both hold no schema-/source-specific state; all customisation is added via .extend().
-#
-# TrackingModelLoaderProvider() is baked in here, as the base's own (lowest-priority) instance
-# recipe, rather than appended inside build_base_recipe(): every later .extend() call (recipe,
-# overrides, root validators, skip/field-pass providers, ...) prepends ahead of whatever the base
-# already has, so this guarantees it is always checked dead last among dature's own providers —
-# exactly where adaptix's own built-in ModelLoaderProvider naturally sits relative to them. Adding
-# it to build_base_recipe's own returned list is not equivalent: callers that append more
-# providers (e.g. ConstructorOverrideProvider, root validators in _final_raw) after that list have
-# their own providers wrongly checked *after* the catch-all instead of before it.
 BASE_FAST: Final[Retort] = Retort(strict_coercion=True, debug_trail=DebugTrail.DISABLE).extend(
-    recipe=[TypedDictModelLoaderProvider(), ImplicitNestedDefaultProvider(), TrackingModelLoaderProvider()]
+    recipe=[TypedDictModelLoaderProvider(), ImplicitNestedDefaultProvider()]
 )
 BASE_RICH: Final[Retort] = Retort(strict_coercion=True, debug_trail=DebugTrail.ALL).extend(
-    recipe=[TypedDictModelLoaderProvider(), ImplicitNestedDefaultProvider(), TrackingModelLoaderProvider()]
+    recipe=[TypedDictModelLoaderProvider(), ImplicitNestedDefaultProvider()]
 )
 
 # Precomputed FAST retorts for the two built-in "uncustomized" default recipes (string-value

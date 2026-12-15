@@ -99,6 +99,8 @@ def test_complex_from_string_invalid():
         ("2 weeks 3 days 1:02:03", timedelta(weeks=2, days=3, hours=1, minutes=2, seconds=3)),
         ("-1 week, 1 day, 23:59:59", timedelta(weeks=-1, days=1, hours=23, minutes=59, seconds=59)),
         ("-2 weeks 1:02:03", timedelta(weeks=-2, hours=1, minutes=2, seconds=3)),
+        ("-1 day, 23:59:59.500000", timedelta(seconds=-0.5)),
+        ("-1 day, 23:59:59.999999", timedelta(microseconds=-1)),
     ],
 )
 def test_timedelta_from_string(input_value: str, expected: timedelta):
@@ -154,11 +156,21 @@ def test_base64url_bytes_from_string(input_value: str, expected: bytes):
     [
         ("SGVsbG8=", "Hello"),
         ("", ""),
-        ("0L/RgNC40LLQtdGC", "\u043f\u0440\u0438\u0432\u0435\u0442"),
+        ("0L_RgNC40LLQtdGC", "\u043f\u0440\u0438\u0432\u0435\u0442"),
     ],
 )
 def test_base64url_str_from_string(input_value: str, expected: str):
     assert base64url_str_from_string(input_value) == expected
+
+
+@pytest.mark.parametrize(
+    "decoder",
+    [base64url_bytes_from_string, base64url_str_from_string],
+    ids=["bytes", "str"],
+)
+def test_base64url_non_ascii_input_is_rejected(decoder):
+    with pytest.raises(ValueError, match="only ASCII"):
+        decoder("\u043f\u0440\u0438\u0432\u0435\u0442")
 
 
 @pytest.mark.parametrize(

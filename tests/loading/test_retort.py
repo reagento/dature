@@ -1,3 +1,4 @@
+import gc
 import linecache
 from dataclasses import dataclass, field
 from typing import Annotated, Any, cast
@@ -13,7 +14,6 @@ from dature.loading.retort import (
     RetortCache,
     _DualRetort,
 )
-from dature.providers import compiler as compiler_module
 from dature.providers.recipe import FAST_PLAIN, FAST_STRING
 from dature.sources.base import FlatKeySource, IndexedSource, Source
 from dature.type_aliases import JSONValue
@@ -568,12 +568,12 @@ class TestCacheEngineDefault:
 
 
 class TestGeneratedSourcesDoNotChurn:
-    """With ``cache_engine`` off nothing compiled by a load may stay in ``linecache``.
+    """With ``cache_engine`` off nothing compiled by a load may outlive it in ``linecache``.
 
-    Every call used to leave a uniquely-named entry until eviction, which keeps one live string
-    per call under ``tracemalloc`` and periodically resizes the process-wide dict; that showed up
-    as ``tests/memory`` flakiness in a full run. With ``cache_engine`` on the entries stay, so
-    tracebacks through compiled-once loaders remain readable.
+    adaptix >= 3.0.0b13 evicts an entry when its compiled closure is garbage collected
+    (adaptix#461), so this guards against a regression after an adaptix upgrade. With
+    ``cache_engine`` on the loader keeps its compiled retort, so the entries stay and tracebacks
+    through compiled-once loaders remain readable.
     """
 
     @pytest.mark.parametrize(
@@ -598,27 +598,8 @@ class TestGeneratedSourcesDoNotChurn:
 
         loader = Loader(MockSource(test_data={"name": "app", "port": 8080}), schema=Config, cache_engine=cache_engine)
         results = [loader.load(), loader.load()]
+        gc.collect()  # adaptix evicts the entry via a weakref callback on the closure
 
         generated = [key for key in linecache.cache if key.startswith("<adaptix generated")]
         assert results == [Config(name="app", port=8080)] * 2
         assert bool(generated) is expect_entries
-
-    def test_unique_filename_not_generated_per_call(self, monkeypatch: pytest.MonkeyPatch):
-        @dataclass
-        class Config:
-            name: str
-
-        seen: list[str] = []
-        original = compiler_module.BasicClosureCompiler._get_unique_id
-
-        def spy(self: Any, base_id: str) -> str:
-            seen.append(base_id)
-            return original(self, base_id)
-
-        monkeypatch.setattr(compiler_module.BasicClosureCompiler, "_get_unique_id", spy)
-
-        loader = Loader(MockSource(test_data={"name": "app"}), schema=Config)
-        loader.load()
-        loader.load()
-
-        assert seen == []

@@ -1,5 +1,5 @@
-from collections.abc import Callable, Iterable, Iterator
-from contextlib import contextmanager, suppress
+from collections.abc import Callable, Iterable
+from contextlib import suppress
 from dataclasses import fields, is_dataclass
 from enum import Flag
 from typing import Any, Final, Literal, cast, get_type_hints, overload
@@ -9,7 +9,6 @@ from adaptix.provider import Provider
 
 from dature.loading.default_factory import FactoryNode, unsafe_factory_tree
 from dature.protocols import DataclassInstance
-from dature.providers.compiler import ephemeral_compilation_var
 from dature.providers.input_value import InputValueProvider
 from dature.providers.model import (
     ConstructorOverrideProvider,
@@ -227,35 +226,6 @@ class RetortCache:
         type_loaders: TypeLoaderMap | None,
     ) -> tuple[int, object, bool, frozenset[Any]]:
         return (source_idx, _FINAL_SENTINEL, rich, _loaders_frozenset(type_loaders))
-
-    @contextmanager
-    def ephemeral_compilation(self) -> Iterator[None]:
-        """Mark compilation inside this block as throwaway when ``cache_engine`` is off.
-
-        adaptix's ``BasicClosureCompiler._compile`` unconditionally writes the source of every
-        compiled loader into the process-global ``linecache.cache`` for traceback readability,
-        and never evicts it (see https://github.com/reagento/adaptix/issues/461). That's
-        harmless when the compiled ``Retort`` is cached and reused, but with ``cache_engine``
-        disabled a fresh ``Retort`` is compiled on every call (see ``_get_or_build``), so
-        linecache would otherwise grow without bound.
-
-        Every model-loader provider dature adds to a recipe (``TrackingModelLoaderProvider`` and
-        the ``ModelLoaderProvider`` subclasses in ``dature.providers``) compiles through
-        ``_EphemeralAwareCompiler``, which drops its ``linecache`` entry right after adaptix writes
-        it (and avoids adaptix's per-call unique filename) while ``ephemeral_compilation_var`` is
-        set, so nothing needs evicting afterwards. The flag is a ``ContextVar``, so a concurrent load on another thread
-        keeps its own mode. Nothing in adaptix itself is modified: each provider constructs its
-        own compiler via ``_get_compiler()``, a supported (if private) per-provider seam, so code
-        elsewhere in the process using adaptix directly is unaffected.
-        """
-        if self._cache_engine:
-            yield
-            return
-        token = ephemeral_compilation_var.set(True)
-        try:
-            yield
-        finally:
-            ephemeral_compilation_var.reset(token)
 
     def _get_or_build(self, key: tuple[Any, ...], build: Callable[[], Retort]) -> Retort:
         """Return ``self._cache[key]``, building it via *build* on a miss.

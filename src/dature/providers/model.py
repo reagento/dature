@@ -21,7 +21,6 @@ from dature.providers._adaptix_compat import (
     ParamKind,
     provide_generic_resolved_shape,
 )
-from dature.providers.compiler import _EphemeralAwareCompilerMixin
 from dature.providers.typed_dict import TypedDictLayoutMixin
 from dature.type_aliases import NOT_LOADED, ProbeDict
 
@@ -83,7 +82,7 @@ def _default_factory_for(dataclass_type: type[DataclassInstance]) -> "DefaultFac
     return DefaultFactory(partial(_build_from_defaults, dataclass_type))
 
 
-class ConstructorOverrideProvider(_EphemeralAwareCompilerMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+class ConstructorOverrideProvider(ModelLoaderProvider):  # type: ignore[no-untyped-call]
     """Coerce dataclass fields and construct the instance via *constructor_fn* instead of *schema*.
 
     Required fields stay required and optional fields use their dataclass defaults.
@@ -117,7 +116,7 @@ class ConstructorOverrideProvider(_EphemeralAwareCompilerMixin, ModelLoaderProvi
         return replace(shape, params=kw_only_params, constructor=self._constructor_fn, kwargs=None)
 
 
-class RequireUnsafeFactoryFieldsProvider(_EphemeralAwareCompilerMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+class RequireUnsafeFactoryFieldsProvider(ModelLoaderProvider):  # type: ignore[no-untyped-call]
     """Treat a field's un-callable ``default_factory`` as no default at all.
 
     ``field(default_factory=TgConfig)`` makes ``tg`` optional for adaptix: an absent/unrecognized
@@ -157,7 +156,7 @@ class RequireUnsafeFactoryFieldsProvider(_EphemeralAwareCompilerMixin, ModelLoad
         return replace(shape, fields=tuple(new_fields), params=new_params)
 
 
-class ImplicitNestedDefaultProvider(_EphemeralAwareCompilerMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+class ImplicitNestedDefaultProvider(ModelLoaderProvider):  # type: ignore[no-untyped-call]
     """Treat a nested dataclass buildable without arguments as optional.
 
     adaptix makes ``inner: InnerConfig`` (no default) required even when ``InnerConfig()`` needs no
@@ -195,7 +194,7 @@ class ImplicitNestedDefaultProvider(_EphemeralAwareCompilerMixin, ModelLoaderPro
         return replace(shape, fields=new_fields, params=new_params)
 
 
-class ModelToDictProvider(_EphemeralAwareCompilerMixin, TypedDictLayoutMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+class ModelToDictProvider(TypedDictLayoutMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
     """Converts dataclass model(s) to optional-fields dicts (constructor = dict).
 
     *exclude* (default empty) lists model types this provider must NOT touch — used for

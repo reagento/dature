@@ -1,4 +1,4 @@
-"""Pinned re-exports of adaptix internals (adaptix 3.0.0b12).
+"""Pinned re-exports of adaptix internals (adaptix 3.0.0b13).
 
 These symbols are not part of adaptix's public API and may move or be renamed
 in any release. They are funneled through this one module so that an adaptix
@@ -6,7 +6,6 @@ upgrade only requires fixing imports here, not across the providers. Re-check
 every symbol whenever the pinned adaptix version changes.
 """
 
-from adaptix._internal.code_tools.compiler import BasicClosureCompiler, ClosureCompiler
 from adaptix._internal.model_tools.definitions import (
     DefaultFactory,
     DefaultValue,
@@ -33,8 +32,6 @@ from adaptix._internal.provider.shape_provider import InputShapeRequest, provide
 
 __all__ = [
     "AlwaysTrueRequestChecker",
-    "BasicClosureCompiler",
-    "ClosureCompiler",
     "DefaultFactory",
     "DefaultValue",
     "ExtraCollect",
