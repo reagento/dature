@@ -1,1 +1,0 @@
-dature now bundles three agent skills (`dature`, `dature-debug`, `dature-migrate`) for AI coding assistants. `dature skills install` links them into `.agents/skills` (Codex, Gemini CLI, Copilot, OpenCode) and `.claude/skills` (Claude Code) of a project or, with `--global`, of your home directory; `dature skills list` shows their state and `dature skills uninstall` removes them.

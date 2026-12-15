@@ -1,1 +1,0 @@
-Clarify in the Background Reloading docs that `on_reload`/`on_error` are optional notifications and that the `threading.Event` in the examples only waits for the reload to happen, so applications don't need it.

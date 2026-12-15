@@ -1,3 +1,33 @@
+## 1.8.0
+
+### Features
+
+- Added support for Python 3.15.
+- `dature generate-defaults` now writes a Markdown table of every key when `--output` ends in `.md` or `.markdown`: `Key`, `Type`, `Required`, `Default` and `Description` columns, with keys named as the environment reads them (`APP_DB__HOST`) when the schema has an env source and as dotted field paths (`db.host`) otherwise. An output file that already exists is now updated in place instead of being refused: keys the schemas still have keep their filled values, empty ones get the current default, new keys are added, and keys the schemas no longer have are removed when empty or kept with a warning when filled. `--force` now means "rewrite from scratch" and no longer a prerequisite for writing over a file; the exit code `2` for an existing file is gone, and an existing file that cannot be parsed in its format exits with `1` and is left untouched.
+- dature now bundles three agent skills (`dature`, `dature-debug`, `dature-migrate`) for AI coding assistants. `dature skills install` links them into `.agents/skills` (Codex, Gemini CLI, Copilot, OpenCode) and `.claude/skills` (Claude Code) of a project or, with `--global`, of your home directory; `dature skills list` shows their state and `dature skills uninstall` removes them.
+
+### Bugfixes
+
+- Fix the `Dependabot auto-merge`, `Labeler` and `Event Notifier` CI workflows failing on `pull_request_target`: GitHub now blocks this event in public repositories by default, so an Actions policy that allows `pull_request_target` and `issues` for these three workflows was added in the repository settings.
+- Fixed `JsonSource` error locations on Python 3.15, where the stdlib JSON decoder passes an extra argument to `parse_array`: arrays raised `TypeError` while building the line map, which hid field-path errors for any config containing a list.
+- Mask the value of any field that fails to load, in every masking mode. Error messages used to keep the raw value for types whose loader raised a plain exception — `float`, `date`, `datetime`, `time`, `ipaddress` types and user `type_loaders` — even under `masking_mode="all"`.
+- `FieldGroupError` now shows where each field of a partially overridden group comes from: the file, the line number and the line itself with a caret under the value, instead of only the source repr. Fields from the same column (`changed` / `unchanged`) are listed one per entry, each with its own location. Secret values are masked as in other errors.
+
+### Docs
+
+- Add a **Recipes** section with integration guides for dishka, FastAPI, Litestar, Django Modern REST, Celery, FastStream, Huey, Alembic, pytest, pre-commit/CI, OpenTelemetry and Prometheus. Every Python example is run in CI from `docs/recipes_examples/`.
+- Clarify in the Background Reloading docs that `on_reload`/`on_error` are optional notifications and that the `threading.Event` in the examples only waits for the reload to happen, so applications don't need it.
+- Correct capability claims in the comparison pages and identify benchmark results as a dated, historical snapshot.
+
+### Refactoring
+
+- Removed dature's own workaround for the adaptix `linecache` leak (adaptix#461), including `RetortCache.ephemeral_compilation` and the private compiler subclasses in `dature.providers`. The leak is fixed upstream in adaptix 3.0.0b13, which dature requires.
+
+### Misc
+
+- CI: integration tests now run on every supported Python version; the version matrix is derived from the `Programming Language :: Python :: 3.X` classifiers in `pyproject.toml`.
+
+
 ## 1.7.0
 
 ### Features

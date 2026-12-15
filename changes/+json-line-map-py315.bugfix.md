@@ -1,1 +1,0 @@
-Fixed `JsonSource` error locations on Python 3.15, where the stdlib JSON decoder passes an extra argument to `parse_array`: arrays raised `TypeError` while building the line map, which hid field-path errors for any config containing a list.
