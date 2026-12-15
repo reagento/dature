@@ -97,6 +97,7 @@ def build_json_line_map(content: str) -> dict[tuple[str, ...], LineRange]:
     def _wrapping_parse_array(
         s_and_end: tuple[str, int],
         scan_once: _ScanOnce,
+        *extra_args: object,
     ) -> tuple[list[JSONValue], int]:
         idx = 0
 
@@ -108,7 +109,8 @@ def build_json_line_map(content: str) -> dict[tuple[str, ...], LineRange]:
             idx += 1
             return obj, end
 
-        return JSONArray(s_and_end, tracking_scan_once)  # type: ignore[no-any-return]
+        # Python 3.15 passes extra positional arguments to ``parse_array``; forward them untouched.
+        return JSONArray(s_and_end, tracking_scan_once, *extra_args)  # type: ignore[no-any-return]
 
     decoder.parse_object = _wrapping_parse_object  # type: ignore[attr-defined]
     decoder.parse_array = _wrapping_parse_array  # type: ignore[attr-defined]

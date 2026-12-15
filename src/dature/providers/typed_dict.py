@@ -34,7 +34,6 @@ from dature.providers._adaptix_compat import (
     Param,
     ParamKind,
 )
-from dature.providers.compiler import _EphemeralAwareCompilerMixin
 from dature.type_aliases import ProbeDict
 
 
@@ -133,12 +132,12 @@ class TypedDictLayoutMixin:
         return replace(layout, crown=replace(crown, extra_policy=ExtraCollect()), extra_move=ExtraSaturate(saturator))
 
 
-class TypedDictModelLoaderProvider(_EphemeralAwareCompilerMixin, TypedDictLayoutMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
+class TypedDictModelLoaderProvider(TypedDictLayoutMixin, ModelLoaderProvider):  # type: ignore[no-untyped-call]
     """``ModelLoaderProvider`` for TypedDicts (stdlib and ``typing_extensions``, PEP 728 aware).
 
-    Restricted to TypedDicts via ``provide_loader``: like ``TrackingModelLoaderProvider``, it sits
-    ahead of adaptix's built-ins in the recipe and would otherwise shadow the dedicated providers
-    for scalar types such as ``uuid.UUID``.
+    Restricted to TypedDicts via ``provide_loader``: it sits ahead of adaptix's built-ins in the
+    recipe and would otherwise shadow the dedicated providers for scalar types such as
+    ``uuid.UUID``.
     """
 
     def provide_loader(
