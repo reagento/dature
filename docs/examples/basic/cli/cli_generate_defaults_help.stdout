@@ -1,0 +1,21 @@
+usage: dature generate-defaults [-h] (--schema PATH.py:NAME | --path DIR)
+                                [--exclude PATTERN] --output FILE [--force]
+
+options:
+  -h, --help            show this help message and exit
+  --schema PATH.py:NAME
+                        Schema module and attribute to include. Repeatable.
+  --path DIR            Directory to scan for dature.load() calls. Every
+                        module in it is imported, so its top-level code runs
+                        (twice if the first import fails); skip scripts with
+                        --exclude.
+  --exclude PATTERN     Directory name or glob to skip while scanning --path,
+                        in addition to the built-in list (.venv, __pycache__,
+                        site-packages, ...). Repeatable.
+  --output FILE         Destination file; the extension selects the format
+                        (env, json, json5, yaml, toml, ini, md). An existing
+                        file is updated in place: new keys are added, empty
+                        values get the current default, filled values are
+                        kept.
+  --force               Rewrite the output file from scratch instead of
+                        merging into it.

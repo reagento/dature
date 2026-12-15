@@ -50,6 +50,7 @@ nav:
     - Masking: basic/masking.md
     - Configure: basic/configure.md
     - CLI: basic/cli.md
+    - Agent Skills: basic/agent-skills.md
   - Advanced:
     - advanced/index.md
     - Merging & Strategies:
@@ -85,6 +86,20 @@ nav:
       - Debug & Reports: advanced/debug.md
       - Caching: advanced/caching.md
       - Reloading: advanced/reloading.md
+  - Recipes:
+    - recipes/index.md
+    - Dishka: recipes/dishka.md
+    - FastAPI: recipes/fastapi.md
+    - Litestar: recipes/litestar.md
+    - Django Modern REST: recipes/django_modern_rest.md
+    - Celery: recipes/celery.md
+    - FastStream: recipes/faststream.md
+    - Huey: recipes/huey.md
+    - Alembic: recipes/alembic.md
+    - pytest: recipes/pytest.md
+    - Pre-commit & CI: recipes/pre-commit.md
+    - OpenTelemetry: recipes/opentelemetry.md
+    - Prometheus: recipes/prometheus.md
   - Comparison:
     - vs pydantic-settings: comparison/why-not-pydantic-settings.md
     - vs Hydra: comparison/why-not-hydra.md
@@ -130,6 +145,7 @@ plugins:
           - basic/masking.md
           - basic/configure.md
           - basic/cli.md
+          - basic/agent-skills.md
         Advanced:
           - advanced/index.md
           - advanced/merge-strategies.md
@@ -159,6 +175,20 @@ plugins:
           - advanced/debug.md
           - advanced/caching.md
           - advanced/reloading.md
+        Recipes:
+          - recipes/index.md
+          - recipes/dishka.md
+          - recipes/fastapi.md
+          - recipes/litestar.md
+          - recipes/django_modern_rest.md
+          - recipes/celery.md
+          - recipes/faststream.md
+          - recipes/huey.md
+          - recipes/alembic.md
+          - recipes/pytest.md
+          - recipes/pre-commit.md
+          - recipes/opentelemetry.md
+          - recipes/prometheus.md
         Comparison:
           - comparison/why-not-pydantic-settings.md
           - comparison/why-not-hydra.md

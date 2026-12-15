@@ -573,7 +573,7 @@ class Loader[T: DataclassInstance]:
         self.validation_loader = None
         self.error_ctx = None
         self._revalidation_indexed = None
-        with self._retort_cache.evict_generated_sources():
+        with self._retort_cache.ephemeral_compilation():
             if self._is_single:
                 return self._do_load_single()
             return self._do_load_multi()
@@ -617,7 +617,7 @@ class Loader[T: DataclassInstance]:
         """
         if self.validation_loader is not None or self._revalidation_indexed is None:
             return
-        with self._retort_cache.evict_generated_sources():
+        with self._retort_cache.ephemeral_compilation():
             validation_loader, ctx = build_revalidation(
                 indexed=self._revalidation_indexed,
                 schema=self._schema,

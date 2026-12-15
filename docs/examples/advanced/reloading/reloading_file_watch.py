@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp_dir:
         dature.JsonSource(file=config_file),
         cache=True,
         reload=FileWatchTrigger(debounce=0.1),
-        on_reload=lambda _: reloaded.set(),
+        on_reload=lambda _: reloaded.set(),  # only needed to wait in this check
     )
     @dataclass
     class CacheConfig:

@@ -5,6 +5,8 @@ description: >-
 
 # Performance Benchmarks
 
+> **Historical snapshot: 2026-12-13.** These results have not been regenerated for this documentation correction; treat them as point-in-time measurements, not current performance claims.
+
 Comparison of dature against pydantic-settings, python-decouple, dynaconf, and hydra, split
 into three independent costs:
 
@@ -47,10 +49,10 @@ library re-declares its model class each call, so it's apples-to-apples.
   pre-built and reused), so an RSS delta would read ~0; `tracemalloc` correctly captures the
   transient per-call allocation churn.
 
-Machine: Apple M3, Python 3.13.13.
+Machine / OS: Apple M3, macOS (version not recorded). Python: 3.13.13.
 Schema (flat): 8 fields — `host: str`, `port: int`, `debug: bool`, `max_connections: int`,
 `timeout: float`, `db_name: str`, `workers: int`, `log_level: str`.
-Library versions: pydantic-settings 2.14.2 · python-decouple 3.8 · dynaconf 3.2.13 · hydra-core 1.3.3.
+Library versions: dature (source revision `4d903b3`) · adaptix 3.0.0b12 · pydantic-settings 2.14.2 · python-decouple 3.8 · dynaconf 3.2.13 · hydra-core 1.3.3.
 
 ```bash
 uv sync --group benchmarks
@@ -92,7 +94,7 @@ By default the decorator (like the function) does **not** retain its compiled en
 contrasts that default against the explicit `cache_engine=True` opt-in, which is what pays for
 the cheap warm reuse in section 3.
 
-### ENV (`os.environ` → typed dataclass)
+### ENV (os.environ → typed dataclass)
 
 | Library | Speed | vs | Memory (RSS) | vs |
 |---------|------:|---:|-------------:|---:|
@@ -103,7 +105,7 @@ the cheap warm reuse in section 3.
 | dature (decorator, `cache_engine=True`) | 1.3 ms | 8.2× | 102.3 KiB | 9.1× |
 | dynaconf | 3.7 ms | 22.8× | 11.7 KiB | baseline |
 
-### ENV file (`.env` → typed dataclass)
+### ENV file (.env → typed dataclass)
 
 | Library | Speed | vs | Memory (RSS) | vs |
 |---------|------:|---:|-------------:|---:|

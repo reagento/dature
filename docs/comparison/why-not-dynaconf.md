@@ -19,7 +19,7 @@ The trade-off is **how** it covers it: Dynaconf is powerful and battle-tested, b
 | **Static analysis (mypy)** | No | Full support, including mypy plugin for decorator mode |
 | **Validation** | Separate `Validator` objects | Both: `Annotated` inline validators + separate root/custom validators |
 | **Formats** | YAML, TOML, JSON, INI, `.env`, Python files | YAML (1.1/1.2), JSON, JSON5, TOML (1.0/1.1), INI, `.env`, env vars, Docker secrets |
-| **Remote sources** | Vault, Redis + community plugins | Not yet (planned) |
+| **Remote sources** | Vault, Redis + community plugins | Built-in: Vault, AWS SSM/Secrets Manager, Consul, etcd, ZooKeeper, Azure App Configuration/Key Vault, and GCP Secret Manager; no built-in Redis |
 | **Merging** | Layered override + `dynaconf_merge` | 4 strategies + per-field rules (`"append"`, `"prepend"`, field groups, etc.) |
 | **Dynamic variables** | `@format`, `@jinja` templates with lazy evaluation | `${VAR:-default}` env expansion in all formats + file paths |
 | **CLI** | `dynaconf list`, `inspect`, `write`, `validate`, etc. | `dature inspect`, `dature validate` ([CLI](../basic/cli.md)) |
@@ -154,9 +154,9 @@ Source file, line number, the actual config line, and caret underline on the pro
 
 ## What Dynaconf Does Better
 
-To be fair — Dynaconf has mature features that dature doesn't (yet):
+To be fair — Dynaconf has mature features that dature doesn't:
 
-- **Remote sources** — Vault, Redis integration out of the box. dature plans remote sources (Vault, AWS SSM) but doesn't have them yet.
+- **Remote sources** — Dynaconf includes Vault and Redis integrations. dature has built-in Vault, AWS, Consul, etcd, ZooKeeper, Azure, and GCP sources, but no built-in Redis source.
 - **CLI tooling** — Dynaconf has `list` and `write` subcommands for runtime mutation; dature ships [`inspect` and `validate`](../basic/cli.md) but does not have `list`/`write`.
 - **Dynamic variables** — `@format` and `@jinja` templates with lazy evaluation and Python expressions. dature supports `${VAR:-default}` env expansion in config values and file paths, but not Jinja templates.
 - **Per-environment sections** — `[development]`, `[production]` sections in a single file with automatic switching via `ENV_FOR_DYNACONF`.
@@ -168,7 +168,7 @@ To be fair — Dynaconf has mature features that dature doesn't (yet):
 
 Dynaconf is a reasonable choice if:
 
-- You need remote config sources (Vault, Redis) today
+- You need Redis as a built-in remote source
 - You rely on CLI tooling for config inspection and management
 - You need per-environment sections in a single file
 - You want Jinja templates in config values

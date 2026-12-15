@@ -91,7 +91,10 @@ class TestTemplateToStr:
         interps: list[tuple[RefProxy, str, str]],
         expected: str,
     ) -> None:
-        from string.templatelib import Interpolation, Template  # type: ignore[import-not-found]  # noqa: PLC0415
+        from string.templatelib import (  # type: ignore[import-not-found,import-untyped,unused-ignore]  # noqa: PLC0415
+            Interpolation,
+            Template,
+        )
 
         interpolations = [Interpolation(proxy, expr, None, fmt) for proxy, expr, fmt in interps]
         args: list[str | Interpolation] = []  # pyright: ignore[reportInvalidTypeForm]

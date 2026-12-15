@@ -25,6 +25,7 @@ try:
             file=SOURCES_DIR / "advanced_debug_error_defaults.yaml",
         ),
         schema=Config,
+        field_merges={dature.F[Config].tags: "append"},
         debug=True,
     )
 except DatureConfigError:
@@ -37,14 +38,16 @@ except DatureConfigError:
     assert report.merged_data == {
         "host": "<REDACTED>",
         "port": "<REDACTED>",
-        "tags": ["<REDACTED>"],
+        "tags": ["<REDACTED>", "<REDACTED>", "<REDACTED>"],
     }
 
     assert len(report.sources) == 2
 
     assert report.sources[0].index == 0
     assert report.sources[0].loader_type == "yaml1.2"
-    assert "overrides" in str(report.sources[0].file_path)
+    assert report.sources[0].file_path == str(
+        SHARED_DIR / "common_overrides.yaml"
+    )
     assert report.sources[0].raw_data == {
         "host": "<REDACTED>",
         "port": "<REDACTED>",
@@ -53,7 +56,9 @@ except DatureConfigError:
 
     assert report.sources[1].index == 1
     assert report.sources[1].loader_type == "yaml1.2"
-    assert "advanced_debug_error_defaults" in str(report.sources[1].file_path)
+    assert report.sources[1].file_path == str(
+        SOURCES_DIR / "advanced_debug_error_defaults.yaml"
+    )
     assert report.sources[1].raw_data == {
         "host": "<REDACTED>",
         "port": "<REDACTED>",
@@ -61,7 +66,15 @@ except DatureConfigError:
     }
 
     assert len(report.field_origins) == 3
-    for origin in report.field_origins:
-        assert origin.source_index == 1
-        assert "advanced_debug_error_defaults" in str(origin.source_file)
+    host, port, tags = report.field_origins
+
+    for origin in (host, port):
+        assert len(origin.sources) == 1
+        assert origin.sources[0].source_index == 1
+        assert origin.sources[0].source_file == str(
+            SOURCES_DIR / "advanced_debug_error_defaults.yaml"
+        )
+
+    assert tags.key == "tags"
+    assert [s.source_index for s in tags.sources] == [0, 1]
 # --8<-- [end:example]

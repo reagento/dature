@@ -19,13 +19,13 @@ The trade-off is coupling: your config must be a Pydantic model, custom types ne
 | **Skip broken sources** | No | Yes — `skip_if_broken`, `skip_field_if_invalid` |
 | **Field groups** | No | Yes — enforce related fields are overridden together |
 | **Naming conventions** | `alias` / `alias_generator` (`to_camel`, `to_pascal`, `to_snake`) | Built-in `name_style` (6 conventions) + explicit `field_mapping` with multiple aliases |
-| **CLI** | Built-in `CliSettingsSource` with subcommands, async support | `dature inspect`, `dature validate` ([CLI](../basic/cli.md)) — config inspection / validation, not argv parsing |
+| **CLI** | Built-in `CliSettingsSource` with subcommands, async support | [`ArgparseSource`](../advanced/cli/argparse.md) (any depth of subparsers mapped to nested fields) + [custom CLI sources](../advanced/cli/custom.md) for click/typer; plus `dature inspect` / `dature validate` ([CLI](../basic/cli.md)) for config inspection |
 | **Secrets** | `SecretStr`, `secrets_dir`, nested secrets directories | `SecretStr`, auto-masking in errors/logs (by type, name pattern, or heuristic) |
 | **ENV expansion** | No | `${VAR:-default}` syntax in all file formats + file paths (`Toml11Source(file="$DIR/config.toml")`) |
 | **Error messages** | Pydantic `ValidationError` | Human-readable: source file, line number, context snippet |
 | **Debug / audit** | No | `debug=True` — which source provided each value |
 | **Validation** | Pydantic `field_validator`, `model_validator` (pre/post), constraints | `Annotated` validators, root validators, custom validators, `__post_init__` |
-| **Ecosystem** | FastAPI, SQLModel, LangChain integration | Framework-agnostic |
+| **Ecosystem** | FastAPI, SQLModel, LangChain integration | [Framework-agnostic](../recipes/index.md) |
 | **Dependency** | pydantic (Rust core) | adaptix + stdlib dataclasses |
 
 ## dataclasses, Not Pydantic Models
@@ -112,21 +112,11 @@ Config loading errors (1)
 
 Source file, line number, the actual config line, and caret underline pointing at the problematic value. No guessing.
 
-## What's Coming
-
-dature's architecture is built for extensibility:
-
-- **Remote sources** — Vault, AWS SSM, Consul
-- **Built-in caching** — avoid redundant reads on hot paths
-- **Config watching** — reload on file changes
-
-These features are possible because dature's loader system is modular by design — not bolted onto a validation framework.
-
 ## What pydantic-settings Does Better
 
 To be fair — pydantic-settings has mature features that dature doesn't:
 
-- **CLI support** — pydantic-settings turns your settings model into an argparse-style CLI for your *application* (`CliSettingsSource` with subcommands and async). dature's [CLI](../basic/cli.md) is for *config inspection and validation* (`dature inspect`, `dature validate`), not for parsing your application's argv.
+- **CLI generation** — pydantic-settings can generate the whole CLI from your settings model (`CliSettingsSource`, including subcommands and async entrypoints). dature does not generate a parser or async CLI entrypoints: it consumes already-parsed input from an [`argparse.ArgumentParser`](../advanced/cli/argparse.md) or custom sources for click/typer.
 - **Pydantic ecosystem** — seamless integration with FastAPI, SQLModel, LangChain. If you're already in this ecosystem, pydantic-settings is the natural fit.
 - **Validation power** — Pydantic's `field_validator` and `model_validator` with `mode="before"` / `mode="after"`, computed fields, and the full Pydantic constraint system are more feature-rich than dature's validators.
 - **`pyproject.toml` source** — built-in `PyprojectTomlConfigSettingsSource` reads settings directly from `pyproject.toml`.

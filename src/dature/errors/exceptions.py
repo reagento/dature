@@ -197,7 +197,7 @@ class MergeConflictError(DatureConfigError):
 
 
 class FieldGroupViolationError(DatureError):
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         *,
         group_fields: tuple[str, ...],
@@ -206,6 +206,9 @@ class FieldGroupViolationError(DatureError):
         changed_sources: tuple[str, ...],
         unchanged_sources: tuple[str, ...],
         source_index: int,
+        changed_locations: tuple[tuple[SourceLocation, ...], ...] = (),
+        unchanged_locations: tuple[tuple[SourceLocation, ...], ...] = (),
+        error_display: ErrorDisplayConfig | None = None,
     ) -> None:
         self.group_fields = group_fields
         self.changed_fields = changed_fields
@@ -213,19 +216,43 @@ class FieldGroupViolationError(DatureError):
         self.changed_sources = changed_sources
         self.unchanged_sources = unchanged_sources
         self.source_index = source_index
+        self.changed_locations = changed_locations
+        self.unchanged_locations = unchanged_locations
+        self.error_display = error_display if error_display is not None else resolve_error_display()
         super().__init__(self._format())
+
+    def _format_column(
+        self,
+        label: str,
+        fields: tuple[str, ...],
+        sources: tuple[str, ...],
+        locations: tuple[tuple[SourceLocation, ...], ...],
+    ) -> list[str]:
+        if not any(locations):
+            parts = [f"{field} (from source {src})" for field, src in zip(fields, sources, strict=True)]
+            return [f"    {label} {', '.join(parts)}"]
+
+        lines: list[str] = []
+        for i, (field, src) in enumerate(zip(fields, sources, strict=True)):
+            field_locations = locations[i] if i < len(locations) else ()
+            if not field_locations:
+                lines.append(f"    {label} {field} (from source {src})")
+                continue
+            lines.append(f"    {label} {field}")
+            last_idx = len(field_locations) - 1
+            for j, loc in enumerate(field_locations):
+                lines.extend(format_location(loc, error_display=self.error_display, last=j == last_idx, indent="     "))
+        return lines
 
     def _format(self) -> str:
         group_str = ", ".join(self.group_fields)
-        changed_pairs = zip(self.changed_fields, self.changed_sources, strict=True)
-        changed_parts = [f"{field} (from source {src})" for field, src in changed_pairs]
-        unchanged_pairs = zip(self.unchanged_fields, self.unchanged_sources, strict=True)
-        unchanged_parts = [f"{field} (from source {src})" for field, src in unchanged_pairs]
-        lines = [
-            f"  Field group ({group_str}) partially overridden in source {self.source_index}",
-            f"    changed:   {', '.join(changed_parts)}",
-            f"    unchanged: {', '.join(unchanged_parts)}",
-        ]
+        lines = [f"  Field group ({group_str}) partially overridden in source {self.source_index}"]
+        lines.extend(
+            self._format_column("changed:  ", self.changed_fields, self.changed_sources, self.changed_locations)
+        )
+        lines.extend(
+            self._format_column("unchanged:", self.unchanged_fields, self.unchanged_sources, self.unchanged_locations),
+        )
         return "\n".join(lines)
 
 

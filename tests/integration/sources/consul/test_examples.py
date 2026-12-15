@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.example_helpers import DOCS_EXAMPLES_DIR, run_script
+from tests.example_helpers import DOCS_EXAMPLES_DIR, assert_silent_success
 
 CONSUL_EXAMPLES_DIR = DOCS_EXAMPLES_DIR / "advanced" / "remote" / "consul"
 
@@ -32,7 +32,4 @@ def consul_examples_env(consul_container, consul_client, consul_internal_port, c
     [pytest.param(p, id=p.name) for p in sorted(CONSUL_EXAMPLES_DIR.rglob("*.py"))],
 )
 def test_example_script(script: Path, consul_examples_env: dict[str, str]) -> None:
-    result = run_script(script, extra_env=consul_examples_env)
-    assert result.returncode == 0, f"{script.name} failed:\nstderr:\n{result.stderr}"
-    assert result.stderr == ""
-    assert result.stdout == ""
+    assert_silent_success(script, consul_examples_env)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.example_helpers import DOCS_EXAMPLES_DIR, run_script
+from tests.example_helpers import DOCS_EXAMPLES_DIR, assert_silent_success
 
 SSM_EXAMPLES_DIR = DOCS_EXAMPLES_DIR / "advanced" / "remote" / "ssm"
 
@@ -34,8 +34,4 @@ def ssm_examples_env(localstack_container, ssm_client, localstack_iam_credential
     [pytest.param(p, id=p.name) for p in sorted(SSM_EXAMPLES_DIR.rglob("*.py"))],
 )
 def test_example_script(script: Path, ssm_examples_env: dict[str, str]) -> None:
-    result = run_script(script, extra_env=ssm_examples_env)
-
-    assert result.returncode == 0, f"{script.name} failed:\nstderr:\n{result.stderr}"
-    assert result.stderr == ""
-    assert result.stdout == ""
+    assert_silent_success(script, ssm_examples_env)

@@ -1,0 +1,15 @@
+{
+  "api_key": null,
+  "workers": null,
+  "ratio": null,
+  "debug": null,
+  "tags": null,
+  "db": {
+    "host": null,
+    "port": 5432
+  },
+  "name": "demo",
+  "retries": 3,
+  "verbose": false,
+  "sentry_dsn": null
+}

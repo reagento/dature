@@ -51,8 +51,13 @@ def _describe_error(exc: BaseException, *, masking: MaskingConfig, is_secret: bo
         message = str(exc)
 
     raw_value = str(getattr(exc, "input_value", None))
-    if is_secret and raw_value and raw_value in message:
-        message = message.replace(raw_value, mask_value(raw_value, masking))
+    if is_secret and raw_value:
+        masked_value = mask_value(raw_value, masking)
+        # Interpolated values are usually printed with ``!r`` (``'abc'`` → ``"abc"`` for
+        # newlines/tabs/backslashes), so the ``str()`` form is not a reliable substring.
+        # Try the repr form first, then fall back to the plain one.
+        message = message.replace(repr(raw_value), repr(masked_value))
+        message = message.replace(raw_value, masked_value)
     return message
 
 

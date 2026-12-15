@@ -1,3 +1,77 @@
+## 1.7.0
+
+### Features
+
+- Added the `FileContent` field type: a path to an existing file that exposes the file's `path` and lazily read `data`. `FileContent[str]` (the default) reads text, `FileContent[bytes]` reads bytes, and `Annotated[FileContent, FileOptions(...)]` configures `encoding`, `strip` and `cache_data`. Only the existence of the file is checked while loading.
+- Added the `dature generate-defaults` command: it scans a project for dataclasses actually loaded through `dature` (`@load(...)`, `load(..., schema=...)`, `Loader(...)`, `Dature().load(...)`) and writes a starter config file with their defaults. Schemas come from `--schema path/to/module.py:Settings` (repeatable; only the named schemas are written, even if the module loads others) or from `--path DIR`, which scans a directory for `dature.load()` calls; `--exclude PATTERN` (repeatable) skips further directories while scanning, on top of the built-in list (`.venv`, `__pycache__`, `site-packages`, …). Keys are generated the way the loader reads them, honouring `prefix`, `field_mapping` aliases (including nested and `Absolute`), `name_style` and `nested_sep`; the output format follows `--output` (`env`, `json`, `json5`, `yaml`, `toml`, `ini`). Fields without a default are written as a placeholder with a `required: <type>` comment, and `dataclasses.field(doc=...)` text becomes a comment above the key (on Python 3.14+, the first version where `field()` accepts `doc`). A YAML comment for a nested key is indented to the key's depth. The generated file's header names the schema module exactly as it was given to `--schema` (`src/app/config.py:30`, or `myapp.config:30` for a dotted reference) rather than only its file name.
+
+### Bugfixes
+
+- With `cache_engine=False` (the default), compiled adaptix loaders are no longer kept in `linecache` and no longer get a unique filename on every call, removing per-call allocation churn and periodic resizes of the process-wide `linecache.cache`.
+- `FileWatchTrigger.stop()` now detaches its handler from the watchdog observer and unschedules the watch once no other trigger uses it, so per-directory emitter threads (and their directory handles on Windows) are no longer leaked after a `Loader` stops reloading.
+
+### Docs
+
+- Added the Google Search Console verification file to the docs so the documentation site can be indexed and its sitemap submitted.
+- Improved the `FileContent` example: now uses `dature.load()` with `JsonSource`, shows absolute file paths in config, and pre-creates the data file in `sources/` directory.
+
+### Removals
+
+- `--schema` now accepts only `module:attr`. The `module.Attr` spelling, previously taken by `dature inspect` and `dature validate`, is rejected as a usage error: a dot is ambiguous because the attribute may itself be nested (`pkg:Container.Settings`).
+
+
+## 1.6.4
+
+### Bugfixes
+
+- Fixed `Expected Mapping, got str` for `SecretStr`, `PaymentCardNumber`, `ByteSize` and custom-loader types when another field has an `Annotated` validator.
+
+
+## 1.6.3
+
+### Features
+
+- `LoadReport.field_origins` now lists every source that contributed to a field merged via `field_merges`. Custom strategies can narrow the list by returning `FieldMergeResult(value, contributors)`.
+
+### Bugfixes
+
+- `FieldOrigin.value` for fields merged via `field_merges` is now the final merged value instead of the last source's value.
+
+### Docs
+
+- Documentation: listed all optional extras on the home page, described `strict`, `shared_read` and the class-level `format_name`, `location_label`, `config_group`, `root_validators` attributes in the introduction, removed Vault and Consul from the supported types matrix, moved the TypedDict examples into tabs, and fixed several rendering and example issues.
+
+### Removals
+
+- `FieldOrigin.source_index`, `source_file` and `source_loader_type` are replaced by `FieldOrigin.sources` (a tuple of `FieldSource`). Built-in field merge strategies now return `FieldMergeResult`; use `.value` when calling them directly.
+
+
+## 1.6.2
+
+### Features
+
+- Added `TypedDict` support for PEP 728 (`typing_extensions.TypedDict` and, on Python 3.15+, `typing.TypedDict`): `extra_items=T` and `closed=False` keep keys that are not declared in the TypedDict (`extra_items` values are loaded as `T`), `closed=True` rejects them with an `Unknown field(s)` error, and a TypedDict without these options keeps dropping them. `typing_extensions.TypedDict` is now recognised the same way as the standard-library one.
+
+### Docs
+
+- Expanded the README with a readable-error example (file, line and caret under the value), a list-merge example using `field_merges`, a `debug=True` / `load_report` example and a "Why dature?" section linking the comparison pages, and listed `first_found` among the merge strategies. Added `CONTRIBUTING.md`, issue and pull request templates, and more PyPI keywords.
+
+### Refactoring
+
+- Moved every adaptix provider dature adds to a recipe into a dedicated `dature/providers/` subpackage: `compiler.py` (tracking compiler and `TrackingModelLoaderProvider`), `model.py` (dataclass shape providers), `skip.py` (`skip_field_if_invalid`), `typed_dict.py` (TypedDict support), `alias.py` and `recipe.py` (recipes and precomputed retorts). Previously these lived in `skip_field_provider.py`, `typed_dict.py`, `expansion/alias_provider.py` and `loading/retort.py`, which mixed provider definitions with orchestration. The modules were private, so no public API changed.
+
+
+## 1.6.1
+
+### Bugfixes
+
+- A nested dataclass field without a default whose own fields all have defaults is now built from those defaults when its key is absent from the source, instead of failing with `Missing required field`.
+
+### Docs
+
+- Linked source classes in the supported-formats table to their documentation, added `ArgparseSource` to it, and fixed the "vs pydantic-settings" comparison, which wrongly stated that dature has no application CLI parsing.
+
+
 ## 1.6.0
 
 ### Features

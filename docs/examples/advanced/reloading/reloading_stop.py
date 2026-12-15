@@ -21,7 +21,7 @@ loader = Loader(
     schema=ServiceConfig,
     cache=True,
     reload=FixedIntervalTrigger(interval=0.1),
-    on_reload=lambda _: reloaded.set(),
+    on_reload=lambda _: reloaded.set(),  # only needed to wait in this check
 )
 assert loader.load().name == "billing"
 
