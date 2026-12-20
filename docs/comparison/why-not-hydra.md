@@ -150,3 +150,15 @@ Hydra is still a reasonable choice if:
 - You're already deep in the Hydra ecosystem (`hydra-zen`, `lightning-hydra-template`)
 
 For **application configuration** — dature.
+
+## Migrating from Hydra / OmegaConf
+
+| Hydra | dature |
+|-------|--------|
+| structured config dataclass | the same dataclass, without `@hydra.main` |
+| defaults list / config groups | several sources merged with a strategy; file choice in plain Python |
+| `${oc.env:VAR}` | `${VAR}` / `${VAR:-default}` |
+| command-line overrides `db.port=3306` | `ArgparseSource` (subparsers map to nested fields) |
+| `instantiate()`, multirun sweeps, output directories | not provided; keep Hydra for ML sweeps, use dature for application config |
+
+Hydra changes the working directory and logging; removing it removes that behaviour, so check code that relies on relative paths.
