@@ -704,8 +704,8 @@ class TestLoaderAsDecorator:
 
         with pytest.raises(TypeError, match="must be a dataclass"):
 
-            @decorator
-            class NotADataclass:  # type: ignore[type-var]
+            @decorator  # type: ignore[type-var]
+            class NotADataclass:
                 pass
 
     def test_does_not_patch_original_class(self, tmp_path: Path) -> None:
