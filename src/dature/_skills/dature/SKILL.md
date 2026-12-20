@@ -8,30 +8,17 @@ metadata:
 
 # Working with dature
 
-dature loads configuration into a plain stdlib `@dataclass`. There is no base class: the schema is a dataclass, each place the data comes from is a `Source` object, and `dature.load(...)` ties them together.
+The schema is a plain stdlib `@dataclass`, each place the data comes from is a `Source` object, and `dature.load(...)` ties them together. Docs: https://dature.readthedocs.io/en/stable/ (index for LLMs: [llms.txt](https://dature.readthedocs.io/en/stable/llms.txt), everything in one file: [llms-full.txt](https://dature.readthedocs.io/en/stable/llms-full.txt)). Source of the installed version: `python -c "import dature, pathlib; print(pathlib.Path(dature.__file__).parent)"`.
 
-Everything below describes the installed version. When something here is not enough, read the docs at https://dature.readthedocs.io/ (machine-readable: https://dature.readthedocs.io/llms-full.txt) or the installed source:
+## Rules
 
-```bash
-python -c "import dature, pathlib; print(pathlib.Path(dature.__file__).parent)"
-```
-
-## Core rules
-
-1. **The schema is a dataclass.** Nested sections are nested dataclasses. Fields without a default are required; a nested dataclass whose fields all have defaults is not required.
-2. **One `Source` class per format.** Pick it by format; do not parse files by hand. YAML/JSON5/TOML and remote stores need an extra (`pip install "dature[yaml]"`); see "Sources at a glance" below.
-3. **Two modes.**
-   - Function mode — `dature.load(source, ..., schema=Config)` returns a new instance on every call.
-   - Decorator mode — `@dature.load(source, ...)` above `@dataclass`; `Config()` then returns a cached instance, and explicit constructor arguments win over loaded values. `reload=`, `cache=` and `stale_on_error=` only work here (or with `dature.Loader`).
-4. **Several sources merge.** `dature.load(a, b, schema=Config)`: the default `strategy="last_wins"` lets later sources override earlier ones, nested sections merge key by key, lists and scalars are replaced. See [merging](references/merging.md).
-5. **Every source is validated on the fields it provides**, then the merged object is built. All errors are collected and reported together with field path, value and source location.
-6. **Values in errors are masked by default** (`masking_mode="all"` prints `<REDACTED>` for every value). That is correct behaviour, not a bug. To see real values while debugging pass `masking_mode="none"` — never commit that.
-7. **Use `F[Config].field` (not strings) to point at a schema field** in `field_mapping`, `field_merges`, `field_groups`, validators and similar parameters. In decorator mode, where the class does not exist yet, use `F["Config"].field`.
-8. **Do not invent parameters.** If unsure whether `load()` or a `Source` accepts something, check `help(dature.load)`, the installed source or `api-reference/` in the docs.
-
-## Minimal examples
-
-Function mode, environment variables with a prefix:
+1. Nested sections are nested dataclasses. A field without a default is required.
+2. One `Source` class per format; never parse files by hand. Several sources merge, the **last** one wins.
+3. Function mode `dature.load(source, ..., schema=Config)` returns a new instance every call. Decorator mode `@dature.load(source)` above `@dataclass` makes `Config()` return a cached instance; explicit constructor arguments win. `reload=`, `cache=`, `stale_on_error=` work only there (or with `dature.Loader`).
+4. Every source is validated on the fields it provides, then the merged object is built. All errors are reported together.
+5. Values in errors are masked: `<REDACTED>` is correct behaviour. `masking_mode="none"` shows them while debugging; never commit it.
+6. Point at a schema field with `F[Config].field`, not a string (`F["Config"].field` in decorator mode).
+7. Do not invent parameters: check `help(dature.load)`, the installed source or [api-reference](https://dature.readthedocs.io/en/stable/api-reference/index.md).
 
 ```python
 import os
@@ -57,8 +44,6 @@ assert config.port == 8080
 assert config.debug is False
 ```
 
-Decorator mode (cached instance):
-
 ```python
 import os
 from dataclasses import dataclass
@@ -80,49 +65,29 @@ assert settings.name == "billing"
 assert Settings(workers=8).workers == 8  # explicit arguments win
 ```
 
-Decorated classes confuse mypy (`call-arg`); enable the bundled plugin: `[tool.mypy] plugins = ["dature.mypy_plugin"]`.
+mypy reports `call-arg` on decorated classes: add `plugins = ["dature.mypy_plugin"]`.
 
 ## Sources at a glance
 
-`JsonSource`, `Json5Source`, `Yaml11Source`, `Yaml12Source`, `Toml10Source`, `Toml11Source`, `IniSource` (needs `prefix="section"`), `EnvFileSource`, `EnvSource`, `DockerSecretsSource(dir_=...)`, `ArgparseSource(parser=...)`, and remote ones: `VaultSource`, `ConsulSource`, `EtcdSource`, `ZookeeperSource`, `AwsSsmSource`, `AwsSecretsManagerSource`, `AzureAppConfigSource`, `AzureKeyVaultSource`, `GcpSecretManagerSource`.
+`JsonSource`, `Json5Source`, `Yaml11Source`, `Yaml12Source`, `Toml10Source`, `Toml11Source`, `IniSource` (needs `prefix="section"`), `EnvFileSource`, `EnvSource`, `DockerSecretsSource(dir_=...)`, `ArgparseSource(parser=...)`; remote: `VaultSource`, `ConsulSource`, `EtcdSource`, `ZookeeperSource`, `AwsSsmSource`, `AwsSecretsManagerSource`, `AzureAppConfigSource`, `AzureKeyVaultSource`, `GcpSecretManagerSource`.
 
-Extras: YAML `dature[yaml]`, JSON5 `dature[json5]`, TOML `dature[toml]`, remote stores `dature[vault]`, `[consul]`, `[etcd]`, `[zookeeper]`, `[aws]`, `[azure-appconfig]`, `[azure-keyvault]`, `[gcp]`, file-watch reload `dature[watch]`, heuristic secret detection `dature[secure]`. JSON, INI, `.env`, env vars and Docker secrets need nothing. Prefer `Yaml12Source` over `Yaml11Source` (1.1 turns `yes`/`no`/`on`/`off` into booleans).
+Extras: `dature[yaml]`, `[json5]`, `[toml]`, `[vault]`, `[consul]`, `[etcd]`, `[zookeeper]`, `[aws]`, `[azure-appconfig]`, `[azure-keyvault]`, `[gcp]`, `[watch]` (file-watch reload), `[secure]` (heuristic secret detection). JSON, INI, `.env`, env vars and Docker secrets need none. Prefer `Yaml12Source`: 1.1 turns `yes`/`no`/`on`/`off` into booleans. Parameters shared by all sources: [api-reference](https://dature.readthedocs.io/en/stable/api-reference/index.md).
 
-Every source takes `prefix`, `name_style`, `field_mapping`, `validators`, `expand_env_vars`, `skip_field_if_invalid`, `type_loaders`, `tag`, `when`, `strict`; file sources add `file`, `config_dirs`, `encoding`, `skip_if_broken`, `skip_if_missing`; env-style sources add `nested_sep`.
+## Topics
 
-## Easy-to-miss behaviour
+Read the page before touching the topic; the pitfalls are what the page will not make obvious.
 
-- Decorator mode **caches forever by default**; `cache=False` or `cache=timedelta(...)` change that. Function mode never caches — use `dature.Loader` for a cached function-mode config.
-- `reload=FixedIntervalTrigger(interval=...)` / `FileWatchTrigger(...)` (decorator mode or `Loader` only) swaps in a fresh instance in the background; a failed reload keeps the last good config; values copied at startup (pools, middleware) do not follow.
-- `DATURE_*` environment variables set defaults (`DATURE_LOADING__CACHE`, `DATURE_LOADING__STRICT`, `DATURE_MASKING__MASKING_MODE`, ...) and are read once at first use. `dature.Dature(loading=..., masking=..., vault=...)` is the explicit, immutable equivalent.
-- `$VAR` / `${VAR:-default}` inside values and `file=` paths are expanded by default; `$$` is a literal `$`.
-- File sources look at the given path first, then in per-OS config directories (`config_dirs` controls it; `()` disables).
-- The `dature` console script has `validate`, `inspect`, `generate-defaults` (writes `.env.example`/yaml/toml/json/md from schema defaults, updates existing files in place) and `skills`. `dature validate --schema pkg.mod:Settings --source 'type=dature.Yaml12Source,file=config.yaml'` is a good CI/pre-commit gate (exit 0 / 1 / 2).
+- **Merging** — [basic](https://dature.readthedocs.io/en/stable/basic/merging/index.md), [strategies](https://dature.readthedocs.io/en/stable/advanced/merge-strategies/index.md), [field groups](https://dature.readthedocs.io/en/stable/advanced/field-groups/index.md), [skipping](https://dature.readthedocs.io/en/stable/advanced/skip-behaviors/index.md). Nested sections merge key by key, lists and scalars are replaced whole (`field_merges={F[Config].tags: "append"}`). Skip flags do not rescue an empty load.
+- **Naming** — [naming](https://dature.readthedocs.io/en/stable/basic/naming/index.md), [field paths](https://dature.readthedocs.io/en/stable/basic/field-paths/index.md), [nested resolve](https://dature.readthedocs.io/en/stable/advanced/nested-resolve/index.md). Env `prefix` includes the underscore (`APP_`) and nesting is `__` (`APP_DB__HOST`); for files `prefix` is a dotted path into the document. `field_mapping` beats `name_style`.
+- **Validation** — [validation](https://dature.readthedocs.io/en/stable/basic/validation/index.md), [strict mode](https://dature.readthedocs.io/en/stable/advanced/strict-mode/index.md). Constraints go in `Annotated[int, (V >= 1) & (V <= 65535)]`; chained `3 <= V.len() <= 10` does not work. Unknown keys are ignored unless `strict="error"`. Catch `dature.errors.DatureConfigError`, not bare `Exception`.
+- **Secrets** — [masking](https://dature.readthedocs.io/en/stable/basic/masking/index.md), [special types](https://dature.readthedocs.io/en/stable/advanced/special-types/index.md). Type secrets `SecretStr` (`from dature.fields import SecretStr`), keep them out of committed files, list their source last so it overrides defaults.
+- **Custom sources and types** — [sources](https://dature.readthedocs.io/en/stable/advanced/custom_sources/index.md), [types](https://dature.readthedocs.io/en/stable/advanced/custom_types/index.md), [remote](https://dature.readthedocs.io/en/stable/advanced/remote/custom/index.md). Subclass `dature.sources.base.Source` or `FileSource`, call `super().__post_init__()` first, import the third-party parser inside the method.
+- **Caching and reload** — [caching](https://dature.readthedocs.io/en/stable/advanced/caching/index.md), [reloading](https://dature.readthedocs.io/en/stable/advanced/reloading/index.md). Decorator mode caches forever by default; a failed reload keeps the last good config.
+- **Configuration of dature itself** — [configure](https://dature.readthedocs.io/en/stable/basic/configure/index.md). `DATURE_*` variables are read once at first use; `dature.Dature(...)` is the explicit equivalent.
+- **Environment expansion** — [env-expansion](https://dature.readthedocs.io/en/stable/advanced/env-expansion/index.md). `${VAR:-default}` is expanded in values and `file=` paths; `$$` is a literal `$`.
+- **Command line** — [dature CLI](https://dature.readthedocs.io/en/stable/basic/cli/index.md) (`validate`, `inspect`, `generate-defaults`, `skills`; `validate` is a good CI gate), [argparse source](https://dature.readthedocs.io/en/stable/advanced/cli/argparse/index.md).
+- **Remote stores** — `advanced/remote/<vault|consul|etcd|zookeeper|ssm|secrets_manager|azure_app_config|azure_key_vault|gcp_secret_manager>/index.md` under the docs base URL.
+- **Cross-source references, conditional sources** — [refs](https://dature.readthedocs.io/en/stable/advanced/cross_source_refs/index.md), [when](https://dature.readthedocs.io/en/stable/advanced/conditional_sources/index.md). No `[development]`/`[production]` sections: build the source list in Python or use `when=`.
+- **Framework recipes** (FastAPI, Litestar, Django, Celery, dishka, FastStream, Huey, Alembic, pytest, OpenTelemetry, Prometheus) — [recipes](https://dature.readthedocs.io/en/stable/recipes/index.md).
 
-## Which reference to read
-
-| Task | Read |
-|------|------|
-| Several sources, strategies, per-field merge, field groups, skipping broken sources | [references/merging.md](references/merging.md) |
-| Config key differs from the field name, env prefixes, nested env vars | [references/naming-and-paths.md](references/naming-and-paths.md) |
-| Constraints, root validators, strict mode, error handling | [references/validation.md](references/validation.md) |
-| Secrets, `SecretStr`, masking, special types | [references/secrets-and-masking.md](references/secrets-and-masking.md) |
-| Custom source, custom type loader, custom validator | [references/extending.md](references/extending.md) |
-
-## Where the full documentation is
-
-Base URL `https://dature.readthedocs.io/en/latest/` (everything in one file for LLMs: `llms-full.txt`).
-
-| Topic | Page |
-|-------|------|
-| Formats, all `Source` parameters | `introduction/`, `api-reference/` |
-| Remote stores | `advanced/remote/<vault\|consul\|etcd\|zookeeper\|ssm\|secrets_manager\|azure_app_config\|azure_key_vault\|gcp_secret_manager>/` |
-| Caching, `Loader`, `stale_on_error` | `advanced/caching/` |
-| Background reload | `advanced/reloading/` |
-| `Dature` instance, `DATURE_*` variables | `basic/configure/` |
-| Command line | `basic/cli/` |
-| CLI sources (argparse, click) | `advanced/cli/argparse/`, `advanced/cli/custom/` |
-| Cross-source references, conditional sources | `advanced/cross_source_refs/`, `advanced/conditional_sources/` |
-| Framework recipes (FastAPI, Litestar, Django, Celery, dishka, FastStream, Huey, Alembic, pytest, OpenTelemetry, Prometheus) | `recipes/` |
-
-Related skills: `dature-debug` when a load fails or a value is not what you expect; `dature-migrate` when moving a project from pydantic-settings, Dynaconf, Hydra, python-decouple or raw `os.environ`.
+Related skills: `dature-debug` when a load fails or a value is not what you expect; `dature-migrate` when moving from pydantic-settings, Dynaconf, Hydra, python-decouple or raw `os.environ`.

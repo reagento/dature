@@ -176,3 +176,19 @@ Dynaconf is a reasonable choice if:
 - You prefer dynamic settings access without defining a schema
 
 For **type-safe, schema-first configuration** — dature.
+
+## Migrating from Dynaconf
+
+| Dynaconf | dature |
+|----------|--------|
+| `Dynaconf(settings_files=["a.toml", "b.yaml"])` | one source per file, in priority order |
+| `settings.FOO` (dynamic) | typed dataclass field `config.foo` — define the schema first |
+| `envvar_prefix="MYAPP"` | `EnvSource(prefix="MYAPP_")` |
+| `environments=True` / `[development]` sections | no built-in sections: pick the file by environment in code, or split into `config.<env>.yaml` with `skip_if_missing=True` |
+| `Validator("PORT", gte=1)` | `Annotated[int, V >= 1]` |
+| `dynaconf_merge` for lists | `field_merges={F[Config].tags: "append"}` |
+| `@format` / `@jinja` templates | `${VAR:-default}` expansion; no templating engine |
+| `settings.get("X", default)` | field default |
+| `.secrets.toml` | a separate source, ignored by git, listed after the main file |
+
+dature has no feature-flag system and no framework extensions for Flask/Django; see the [recipes](../recipes/index.md).

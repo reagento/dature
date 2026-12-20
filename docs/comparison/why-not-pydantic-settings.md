@@ -134,3 +134,27 @@ pydantic-settings is a reasonable choice if:
 - The fixed priority merge order (init > env > dotenv > secrets) is sufficient
 
 For **multi-source merging, format variety, human-readable errors, and stdlib dataclasses** — dature.
+
+## Migrating from pydantic-settings
+
+| pydantic-settings | dature |
+|-------------------|--------|
+| `class Settings(BaseSettings)` | plain `@dataclass` |
+| `model_config = SettingsConfigDict(env_prefix="APP_")` | `EnvSource(prefix="APP_")` |
+| `env_nested_delimiter="__"` | `nested_sep="__"` (already the default) |
+| `env_file=".env"` | `EnvFileSource(file=".env")` |
+| `secrets_dir="/run/secrets"` | `DockerSecretsSource(dir_="/run/secrets")` |
+| `toml_file` / `yaml_file` / `json_file` + `settings_customise_sources` | `Toml11Source(file=...)`, `Yaml12Source(file=...)`, `JsonSource(file=...)` listed in `load()` |
+| `Field(alias="X")`, `validation_alias` | `field_mapping={F[Settings].field: "X"}` (a tuple gives several aliases) |
+| `alias_generator=to_camel` | `name_style="lower_camel"` |
+| `SecretStr` | `from dature.fields import SecretStr` |
+| `Field(ge=1, le=65535)` | `Annotated[int, (V >= 1) & (V <= 65535)]` |
+| `@field_validator` | `V.check(func, error_message=...)` inside `Annotated`, or a custom validator |
+| `@model_validator(mode="after")` | `root_validators=(V.root(func, error_message=...),)` |
+| Fixed priority init > env > dotenv > secrets > file > defaults | source order in `load()` (later wins); explicit constructor arguments win in decorator mode |
+| `Settings()` | `dature.load(..., schema=Settings)` or decorator mode + `Settings()` |
+| `model_dump()` | `dataclasses.asdict(config)` |
+| `extra="forbid"` | `strict="error"` |
+| `CliSettingsSource` | `ArgparseSource(parser=...)` |
+
+Differences to keep in mind: dature configs are dataclasses, so there is no automatic re-validation on assignment; secrets are masked in all errors by default; broken or missing files can be skipped explicitly (`skip_if_broken`, `skip_if_missing`).
